@@ -1,0 +1,89 @@
+/* Phone layout of the hair treatment; only fetched where there are fingers, see tel/telefoon.js. .uiroot is the interface of the hair game (ui/ui.js).
+   The same places as in the other treatments (tel/salon.css): top left the step, top right check, undo and pause, between them what to do now; the tools in a column under the left thumb,
+   the setting that matters at the right, and on to the next at the bottom right. Everything else is her hair. */
+
+/* --- any touch screen --- */
+html.aanraak .uiroot .tile{touch-action:none}
+html.aanraak .uiroot input[type=range]{touch-action:none}
+.uiroot .duim{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.uiroot .rond{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#ffffff1f;touch-action:none}.uiroot .rond:active{background:var(--blond);color:var(--ink)}
+.uiroot .rond .ic{width:22px;height:22px}
+/* where a small tool works: a little above the finger, with a stem that says that the two belong together */
+.uiroot .mik{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;border:2.5px solid var(--cream);box-shadow:0 0 0 1.5px #2a0f18b0,inset 0 0 0 1px #2a0f1880;pointer-events:none}
+.uiroot .mik::before{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--blond);box-shadow:0 0 0 1px #2a0f18a0}
+.uiroot .mik::after{content:'';position:absolute;left:50%;top:calc(100% + 2px);width:2px;margin-left:-1px;height:var(--w,0);border-radius:1px;background:linear-gradient(var(--cream),#fffaf420)}
+.uiroot .ring.down{border-width:2.5px;box-shadow:0 0 0 1.5px #2a0f1880}
+
+/* --- a phone, lying --- */
+html.tel .uiroot{--fs:15px;--gap:10px;--tile:84px;--kol:94px;--r:calc(var(--vr) + 10px);--l:calc(var(--vl) + 10px);--t:calc(var(--vt) + 8px);--b:calc(max(var(--vb) - 6px,0px) + 8px);font-size:15px;line-height:1.35}
+html.tel.big .uiroot{--fs:17px}
+html.tel .uiroot button{min-height:44px;font-size:var(--fs)}
+html.tel .uiroot button:hover{background:var(--plum2)}html.tel .uiroot .go:hover{background:var(--blond)}   /* a finger leaves no hover behind */
+
+/* the top line */
+html.tel .uiroot .left{left:var(--l);top:var(--t);width:auto;gap:8px;z-index:4}
+html.tel .uiroot .stepbtn,html.tel .uiroot .stepbtn:hover{min-height:46px;padding:4px 10px 5px 14px;column-gap:8px;border-radius:13px;background:var(--panel)}
+html.tel .uiroot .stepbtn small{font-size:14px;line-height:1.15;white-space:nowrap}html.tel .uiroot .stepbtn .ttl{font-size:20px;line-height:1.05;white-space:nowrap}html.tel .uiroot .stepbtn .ic{width:18px;height:18px}
+html.tel .uiroot .top{right:var(--r);top:var(--t);gap:6px}
+html.tel .uiroot .top button,html.tel .uiroot .top button:hover{width:46px;min-height:46px;padding:0;justify-content:center;border-radius:13px;background:var(--panel)}html.tel .uiroot .top button span{display:none}html.tel .uiroot .top .ic{width:24px;height:24px}
+html.tel .uiroot .now{top:var(--t);--nl:calc(var(--l) + var(--stepw,120px) + 8px);--nr:calc(var(--r) + var(--topw,150px) + 8px);max-width:calc(100vw - var(--nl) - var(--nr));min-height:46px;padding:5px 16px;gap:10px;border-radius:13px}
+html.tel .uiroot .now p{font-size:var(--fs);line-height:1.2;text-wrap:balance;text-align:center}
+html.tel .uiroot .dial{width:36px;height:36px;margin:-3px 0 -3px -9px}
+/* on to the next: by the right thumb */
+html.tel .uiroot .gaan{position:absolute;right:var(--r);bottom:var(--b);display:flex;gap:8px;z-index:1}
+html.tel .uiroot .gaan button{display:flex;align-items:center;gap:6px;min-height:46px;padding:8px 10px 8px 16px;border-radius:14px;font-size:16px;white-space:nowrap}html.tel .uiroot .gaan .skip,html.tel .uiroot .gaan .skip:hover{background:var(--panel);color:var(--soft);font-weight:500}
+
+/* the tools: a column under the left thumb that scrolls as far as it has to; a drag to the right takes one along to her hair */
+html.tel .uiroot .bottom{left:var(--l);right:auto;top:calc(var(--t) + 54px);bottom:var(--b);transform:none;max-width:none;display:flex;flex-direction:row;align-items:flex-end;gap:6px;pointer-events:none}
+html.tel .uiroot .tray{flex:none;flex-direction:column;gap:3px;padding:5px;width:var(--kol);max-width:none;max-height:100%;border-radius:16px;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto;-webkit-overflow-scrolling:touch}
+html.tel .uiroot :is(.tray,.steps,.panel,.tabs,.reps)::-webkit-scrollbar{display:none}
+html.tel .uiroot .tray .tile{flex:none;touch-action:pan-y;width:100%;min-width:0;min-height:58px;padding:5px 2px 9px;gap:2px;font-size:14px;line-height:1.05;letter-spacing:-.015em;border-radius:12px;hyphens:auto}
+html.tel .uiroot .tile .ic{width:27px;height:27px}html.tel .uiroot .tile .pr{bottom:3px;left:10px;right:10px}html.tel .uiroot .tray .tile.all .ic{width:22px;height:22px}
+html.tel .uiroot .tile:hover{background:none}html.tel .uiroot .tile[aria-pressed=true]{background:var(--blond)}html.tel .uiroot .tile:active{background:var(--plum2)}html.tel .uiroot .tile[aria-pressed=true]:active{background:#ffdf9f}
+html.tel .uiroot .tray .groep{min-height:46px;grid-template-columns:1fr auto;align-items:center;justify-items:start;padding:4px 5px 4px 9px;color:var(--blond);text-align:left;position:sticky;top:0;z-index:1;background:#43202b}html.tel .uiroot .tray .tile.groep .ic{width:16px;height:16px;rotate:-90deg}
+/* there is more below, or above */
+html.tel .uiroot .tray.neer:not(.op){-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0002);mask-image:linear-gradient(#000 calc(100% - 34px),#0002)}html.tel .uiroot .tray.op:not(.neer){-webkit-mask-image:linear-gradient(#0002,#000 34px);mask-image:linear-gradient(#0002,#000 34px)}html.tel .uiroot .tray.op.neer{-webkit-mask-image:linear-gradient(#0002,#000 34px calc(100% - 34px),#0002);mask-image:linear-gradient(#0002,#000 34px calc(100% - 34px),#0002)}
+html.tel .uiroot .tabs{order:1;flex-direction:column;align-self:flex-start;max-height:100%;overflow:hidden auto;border-radius:16px;padding:5px;pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;animation:in .18s;background:#2a0f18f2}html.tel .uiroot .tabs button{padding:6px 16px;font-size:16px}
+html.tel .uiroot .view{display:none}   /* two fingers turn her and bring her nearer, and so does one finger beside her */
+
+/* how the tool is set: the one or two things that matter most are always there, the arrow opens the others */
+html.tel .uiroot .panel{right:var(--r);top:calc(var(--t) + 54px);bottom:auto;width:216px;padding:10px 11px;gap:9px;border-radius:14px;max-height:calc(100vh - var(--t) - var(--b) - 54px);touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;z-index:3;transition:opacity .16s}
+html.tel .uiroot .panel:not(.dicht):not(.bowl){background:#2a0f18f2}
+html.tel .uiroot .panel>.ttl,html.tel .uiroot .panel.dicht .extra{display:none}
+html.tel .uiroot .panel :is(p,label){font-size:15px;margin-bottom:3px;line-height:1.2}
+html.tel .uiroot .panel .seg:not(:has(button:nth-child(5))){display:flex}html.tel .uiroot .panel .seg button{flex:1 1 auto;font-size:14.5px;min-height:44px;padding:4px 3px;letter-spacing:-.02em;line-height:1.05}html.tel .uiroot .panel .seg button:hover{background:none}html.tel .uiroot .panel .seg button[aria-pressed=true]{background:var(--blond)}
+html.tel .uiroot .panel.dicht .set>p:has(+.seg){display:none}
+html.tel .uiroot .panel .stap{display:none}html.tel .uiroot .panel.dicht .lang .seg{display:none}html.tel .uiroot .panel.dicht .stap{display:grid}html.tel .uiroot .panel .stap output{text-align:center;white-space:nowrap}
+html.tel .uiroot .panel .meer,html.tel .uiroot .panel .meer:hover{margin:-7px 0 -8px;padding:0;background:none;color:var(--soft);font-size:15px;font-weight:500;display:flex;justify-content:center;align-items:center;gap:6px}html.tel .uiroot .panel .meer .ic{width:18px;height:18px;transition:rotate .2s}html.tel .uiroot .panel .meer[aria-expanded=true] .ic{rotate:180deg}
+html.tel .uiroot input[type=range]{height:44px}html.tel .uiroot .pbtn{padding:8px}
+html.tel .uiroot:has(.panel:not(.dicht):not([hidden])) .gaan{opacity:0;pointer-events:none}html.tel .uiroot:has(.panel:not(.dicht):not([hidden])) .gaan button{pointer-events:none}
+
+/* mixing: her hair is not worked on now, so the bowl gets the room */
+html.tel .uiroot .panel.bowl{width:min(556px,calc(100vw - var(--l) - var(--r) - var(--kol) - 8px));grid-template-columns:minmax(0,1fr) 112px;grid-template-rows:auto auto;gap:8px 12px;padding:10px;max-height:calc(100vh - var(--t) - var(--b) - 108px);align-items:start}
+html.tel .uiroot .panel.bowl .tubes{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}html.tel .uiroot .panel.bowl .tubes button{position:relative;min-height:46px;padding:3px 4px 3px 5px;font-size:14px;grid-template-columns:10px 1fr;gap:5px;letter-spacing:-.03em;line-height:1.05}html.tel .uiroot .panel.bowl .tubes i{width:10px;height:32px;border-radius:4px 4px 5px 5px}html.tel .uiroot .panel.bowl .tubes .wide{grid-column:span 2}
+html.tel .uiroot .panel.bowl .tubes em{position:absolute;right:4px;top:2px;font-size:14px;text-align:right}html.tel .uiroot .panel.bowl .tubes button:active{background:#ffffff3d}
+html.tel .uiroot .panel.bowl .mix{grid-template-columns:1fr;gap:4px;grid-column:2;grid-row:1/3}html.tel .uiroot .panel.bowl .mix canvas{width:clamp(66px,20vh,84px);height:clamp(66px,20vh,84px)}html.tel .uiroot .panel.bowl .mix figure{gap:1px}html.tel .uiroot .panel.bowl .mix figcaption{font-size:14px;line-height:1.1}
+html.tel .uiroot .panel.bowl>button{grid-column:1;grid-row:2;justify-self:end;margin-top:-54px;width:calc(50% - 3px);padding:4px;font-size:15px}
+html.tel .uiroot:has(.panel.bowl:not([hidden])) .gaan{opacity:1;pointer-events:auto}html.tel .uiroot:has(.panel.bowl:not([hidden])) .gaan button{pointer-events:auto}
+
+/* what she says, and the lists */
+html.tel .uiroot .say{margin-left:calc(var(--kol) + 8px);font-size:15px;line-height:1.3;padding:8px 13px 10px;max-width:min(206px,25vw)}html.tel .uiroot .say b{font-size:15px}
+html.tel .uiroot .steps{width:264px;max-height:calc(100vh - var(--t) - var(--b) - 54px);touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;box-shadow:0 14px 40px #1a080f90;background:#2a0f18f7}html.tel .uiroot .steps button{touch-action:pan-y;padding:6px 12px;font-size:16px}html.tel .uiroot .steps small{font-size:14px}
+html.tel .uiroot .reps{width:auto;margin-left:calc(var(--kol) + 8px);max-width:min(300px,34vw);max-height:calc(100vh - 170px);overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}html.tel .uiroot .reps button{touch-action:pan-y}html.tel .uiroot .reps:has(.wish){width:min(560px,60vw);max-width:none;grid-template-columns:1fr 1fr}html.tel .uiroot .wish span span{font-size:14px}
+html.tel .uiroot .nudge{left:calc((100vw + var(--l) + var(--kol) - 150px)/2);top:calc(var(--t) + 56px);max-width:min(360px,calc(100vw - var(--l) - var(--r) - var(--kol) - 232px));width:max-content;white-space:normal;text-align:center;text-wrap:balance;font-size:15px;line-height:1.25;padding:8px 14px;z-index:5}
+html.tel .uiroot .lab{font-size:15px;padding:4px 10px}html.tel .uiroot .knot span{font-size:14px;padding:1px 7px}
+html.tel .uiroot .hand svg{width:44px;height:auto;margin:-6px 0 0 -16px}html.tel .uiroot .hand.down>div,html.tel .uiroot .hand.up>div{animation-name:h-neer}html.tel .uiroot .hand.side>div,html.tel .uiroot .hand.spin>div{animation-name:h-zij}
+@keyframes h-neer{0%{transform:translateY(-44px);opacity:0}18%,80%{opacity:1}100%{transform:translateY(56px);opacity:0}}@keyframes h-zij{0%{transform:translateX(-46px);opacity:0}18%,82%{opacity:1}100%{transform:translateX(46px);opacity:0}}
+html.tel .uiroot .wait{right:var(--r);top:calc(var(--t) + 54px);min-width:190px;padding:10px 16px 12px;gap:4px;border-radius:14px}html.tel .uiroot .wait .ttl{font-size:20px}html.tel .uiroot .wait svg{width:92px;height:92px}
+
+/* at work: what lies beside her steps back, and nothing can be touched by accident */
+html.tel .uiroot :is(.say,.gaan){transition:opacity .18s}html.tel .uiroot.werkt :is(.panel,.say,.gaan){opacity:.18;pointer-events:none}html.tel .uiroot.werkt :is(.panel,.gaan,.left,.top) *{pointer-events:none}
+
+/* pages over the picture */
+html.tel .uiroot .over{padding:8px var(--r) 8px var(--l);touch-action:pan-y;overscroll-behavior:contain;z-index:6}
+html.tel .uiroot .card{width:min(700px,100%);gap:6px 28px;padding:14px 22px 16px}html.tel .uiroot .card h2{font-size:26px}html.tel .uiroot .card:has(>.row){grid-template-columns:1fr 1fr}html.tel .uiroot .card:has(>.row)>:is(h2,.btns){grid-column:1/-1}
+html.tel .uiroot .row{grid-template-columns:minmax(0,1fr) 148px;gap:10px}html.tel .uiroot .row small{font-size:14px;line-height:1.2}html.tel .uiroot .row .seg button{font-size:15px;min-height:44px}
+html.tel .uiroot .btns button{min-height:46px}
+/* what she says between two treatments stands in the same place as here, one at a time */
+html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{left:calc(var(--l) + 102px);top:calc(var(--t) + 54px);bottom:auto;max-width:min(206px,25vw)}html.tel:has(.visitlayer>.say:not([hidden])) .uiroot .say{visibility:hidden}
+html.tel .uiroot .hand{z-index:4}

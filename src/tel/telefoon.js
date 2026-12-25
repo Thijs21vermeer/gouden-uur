@@ -1,0 +1,16 @@
+// Is this a phone? Everything that differs on one hangs on this, so that the Mac never notices.
+//   AANRAAK   fingers instead of a mouse (phone or tablet)      TELEFOON   and a small screen as well
+//   <html class="aanraak tel">  and the style sheets of src/tel, which are only fetched here      --vl --vr --vt --vb: how far the notch and the bar at the bottom reach into the picture
+// The game is played lying: standing up a page asks to turn the phone. ?telefoon=1 or 0 decides by hand; the proof app counts as a phone when its window is as low as one.
+const q = new URLSearchParams(location.search), hand = q.get('telefoon') ?? globalThis.__telefoon ?? (globalThis.proef && innerHeight < 520 ? 1 : null), coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+export const AANRAAK = hand != null ? !!+hand : coarse, TELEFOON = AANRAAK && (hand != null || Math.min(screen.width, screen.height) < 600);
+/** The app round the game on an iPhone or iPad, when there is one: it can let the phone tick under the finger. */
+export const EIGEN_APP = !!globalThis.webkit?.messageHandlers?.voel;
+
+if (AANRAAK) {
+  const H = document.documentElement; H.classList.add('aanraak'); if (TELEFOON) H.classList.add('tel');
+  for (const n of ['basis', 'salon', 'haar', 'zaak']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./${n}.css`, import.meta.url).href; document.head.append(l); }
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) addEventListener(n, e => e.preventDefault(), { passive: false });   // the page itself never zooms
+  const stand = () => { H.classList.toggle('staand', TELEFOON && innerHeight > innerWidth); }; addEventListener('resize', stand); stand();
+  const p = document.createElement('div'); p.className = 'draai'; p.setAttribute('role', 'status'); p.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M50 30a20 20 0 0 1-14 24M36 54l5-4M36 54l4 5"/></svg><b>Draai je telefoon</b><span>Lukt het niet? Zet dan het draaislot uit.</span>'; (document.body || H).append(p);
+}

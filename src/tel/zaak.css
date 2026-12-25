@@ -1,0 +1,164 @@
+/* Phone layout of the career: walking through the salon (zaak/) and its pages (carriere/). Fingers in general: html.aanraak; the small lying screen: html.tel. See tel/telefoon.js */
+
+/* ---- walking: the stick, the two buttons ---- */
+html.aanraak .stok,html.aanraak .duim-doe,html.aanraak .duim-pauze{pointer-events:auto;touch-action:none;transition:opacity .22s,visibility .22s,transform .16s}
+.stok{position:absolute;left:max(0px,calc(var(--vl) - 34px));bottom:0;width:204px;height:calc(var(--vb) + 178px)}
+.stok-voet{position:absolute;left:38px;bottom:calc(max(var(--vb),10px) + 14px);width:116px;height:116px;border-radius:50%;background:radial-gradient(circle,#2a0f1833 0 46%,#2a0f1873 100%);box-shadow:inset 0 0 0 1.5px #f4cd8473,inset 0 0 0 7px #2a0f1833,0 6px 22px #12040a4d;transition:box-shadow .2s,background .2s}
+.stok-voet svg{position:absolute;inset:0;width:100%;height:100%;color:#f4cd84;opacity:.62}
+.stok-knop{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fbe2ac,#eec67b 46%,#c8964a);box-shadow:0 5px 14px #12040a73,inset 0 1px 0 #fff6,inset 0 -3px 7px #7a4a1a55;will-change:transform;transition:transform .2s cubic-bezier(.2,.9,.3,1.25)}
+.stok.vast .stok-knop{transition:none}
+.stok.vast .stok-voet{background:radial-gradient(circle,#2a0f1833 0 46%,#2a0f1880 100%)}
+.stok.vlug .stok-voet{box-shadow:inset 0 0 0 2.5px #f4cd84,inset 0 0 0 7px #2a0f1833,0 0 22px #f4cd8466}
+html.aanraak .duim-doe{position:absolute;right:calc(max(var(--vr),14px) + 14px);bottom:calc(max(var(--vb),10px) + 24px);width:72px;height:72px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;color:#2a0f18;background:radial-gradient(circle at 38% 30%,#fbe2ac,#f0ca80 50%,#d2a052);box-shadow:0 6px 18px #12040a73,inset 0 1px 0 #fff6;opacity:0;visibility:hidden;transform:scale(.86)}
+html.aanraak .duim-doe.aan{opacity:1;visibility:visible;transform:none}
+html.aanraak .duim-doe.aan.in,html.aanraak .duim-pauze.in{transform:scale(.92)}
+.duim-doe svg{width:36px;height:36px}
+html.aanraak .duim-pauze{position:absolute;left:calc(max(var(--vl),14px) + 4px);top:calc(var(--vt) + 14px);width:46px;height:46px;display:grid;place-items:center;padding:0;border:0;border-radius:14px;color:#fffaf4;background:rgba(42,15,24,.72)}
+html.aanraak :is(.stok,.duim-pauze).weg,html.aanraak .zaak.rust :is(.stok,.duim-doe,.duim-pauze){opacity:0;visibility:hidden;pointer-events:none}
+
+/* one label at the thing, one sentence between the thumbs, stopping where the gold button is */
+html.aanraak .zaak-stop{right:calc(max(var(--vr),14px) + 6px);bottom:calc(max(var(--vb),10px) + 24px);min-height:52px;padding:12px 22px;border-radius:16px;touch-action:manipulation}
+html.tel .zaak{font-size:16px}
+html.tel .zaak-label{padding:7px 14px 8px;font-size:16px}
+html.tel .zaak-zin{bottom:calc(max(var(--vb),8px) + 14px);width:max-content;max-width:calc(100vw - 2*(max(var(--vl),14px) + 178px));padding:9px 16px 10px;border-radius:14px;font-size:16px;line-height:1.35;text-wrap:balance}
+html.tel .zaak-zin b{font-size:15px}
+
+/* the small card: one line high when folded, never under the thumb */
+html.tel .cr-hud{right:calc(max(var(--vr),14px) + 2px);top:calc(var(--vt) + 14px);width:auto;min-width:0;max-width:236px;padding:0 0 0 14px;border-radius:14px;font-size:15px;background:rgba(42,15,24,.78)}
+html.tel .cr-hud .cr-nu{min-height:46px;gap:.8em}
+html.tel .cr-hud time{font-size:1.4em}
+html.tel .cr-hud button.cr-vouw{width:46px;min-height:46px;margin-left:auto;background:none;border-radius:14px;font-size:1.35em}
+html.tel .cr-hud .cr-wie{margin:0 14px 0 0!important;gap:.6em}
+html.tel .cr-hud .cr-gezicht.rond{width:38px;height:38px}
+html.tel .cr-hud .cr-wie span b{font-size:1.15em}
+html.tel .cr-hud .cr-klein{margin:.5em 14px 0 0!important;padding:.45em 0 .65em!important;font-size:14px}
+
+/* with a chore in hand the picture is for the work */
+html.tel .zaaklaag:has(.zaak-stop:not([hidden])) .cr-hud{display:none}
+
+/* ---- the pages ---- */
+html.aanraak .cr-pagina{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.aanraak .cr :is(button,input):focus:not(input[type=text]){outline:none}
+html.aanraak .cr button.cr-knop:active{transform:scale(.97)}
+html.aanraak :is(.cr-inhoud,.cr-pagina .cr-doelen,.cr-blad){overscroll-behavior:contain;touch-action:pan-y}
+/* a phone shows no scroll bar: a soft shadow at the edge says that there is more */
+html.tel :is(.cr-inhoud,.cr-pagina .cr-vel>.cr-doelen,.cr-blad){background:linear-gradient(var(--paper) 40%,#f4eae100) 0 0/100% 34px local no-repeat,linear-gradient(#f4eae100,var(--paper) 60%) 0 100%/100% 34px local no-repeat,linear-gradient(#4a1f2b3d,#4a1f2b00) 0 0/100% 13px scroll no-repeat,linear-gradient(#4a1f2b00,#4a1f2b3d) 0 100%/100% 13px scroll no-repeat,var(--paper)}
+html.tel .cr{font-size:16px}
+html.tel .cr.cr-groot{font-size:17.5px}
+html.tel .cr small{font-size:max(14px,.88em)}
+html.tel .cr h1{font-size:1.75em;line-height:1.1}
+html.tel .cr-vel{width:100%;max-width:940px;gap:10px;padding:calc(var(--vt) + 12px) max(var(--vr),18px) calc(max(var(--vb),10px) + 4px) max(var(--vl),18px)}
+html.tel .cr button.cr-knop{min-height:44px;padding:8px 16px}
+html.tel .cr button.cr-hoofd{min-height:48px;font-size:1.08em;padding:10px 22px}
+html.tel .cr-onder{font-size:1em;margin-top:2px!important}
+/* two columns: the words left with the button under them, the list right */
+html.tel :is(.cr-begin,.cr-seizoen,.cr-avond,.cr-oordeel) .cr-vel{height:100%;max-height:440px;display:grid;column-gap:28px;row-gap:12px;text-align:left}
+html.tel :is(.cr-seizoen,.cr-oordeel) .cr-vel{grid-template:"kop lijst" minmax(0,1fr) "voet lijst" auto/minmax(0,.82fr) minmax(0,1.18fr)}
+html.tel :is(.cr-seizoen,.cr-oordeel) header{grid-area:kop;align-self:center;text-align:left}
+html.tel :is(.cr-seizoen,.cr-oordeel) .cr-doelen{grid-area:lijst;align-self:center;max-height:100%;min-height:0;overflow:auto;padding:2px 18px}
+html.tel :is(.cr-seizoen,.cr-oordeel.cr-pagina) .cr-voet{grid-area:voet;flex-direction:column;align-items:stretch;gap:10px}
+html.tel .cr-seizoen .cr-trouw,html.tel .cr-oordeel.cr-pagina .cr-trouw{grid-template-columns:1fr auto}
+html.tel .cr-trouw b{white-space:nowrap}
+html.tel .cr-blad .cr-doelen{border-radius:0}
+html.tel .cr-doel{grid-template-columns:6em minmax(0,1fr) minmax(5.2em,auto);gap:14px;padding:.6em 0!important}
+html.tel .cr-oordeel .cr-doel{padding:.42em 0!important}
+html.tel .cr-soort{font-size:1.1em}
+html.tel .cr-trouw{grid-template-columns:auto auto;gap:4px 10px;justify-content:start}
+html.tel .cr-trouw .cr-balk{grid-column:1/-1;grid-row:2;width:100%;min-width:9em}
+html.tel .cr-begin .cr-vel{grid-template:"kop veld" auto "zin veld" minmax(0,1fr) "voet voet" auto/minmax(0,1fr) minmax(0,1fr)}
+html.tel .cr-begin h1{grid-area:kop;align-self:start;font-size:2.7em;margin-top:6px!important}
+html.tel .cr-begin blockquote{grid-area:zin}
+html.tel .cr-begin blockquote p{font-size:1.15em}
+html.tel .cr-begin .cr-veld{grid-area:veld;align-self:start;margin-top:8px!important}   /* high up: the keyboard of the phone takes the lower half */
+html.tel .cr-begin .cr-voet{grid-area:voet}
+html.tel .cr .cr-veld input{font-size:1.35em;min-height:48px}
+/* the evening */
+html.tel .cr-avond .cr-vel{grid-template:"bord blad" minmax(0,1fr) "kop blad" auto "zinnen blad" minmax(0,1fr) "zinnen voet" auto/minmax(0,1fr) minmax(0,1fr);max-height:400px;align-items:center}
+html.tel .cr-avond .cr-bordje{grid-area:bord;justify-self:start;align-self:end;font-size:1.15em}
+html.tel .cr-avond h1{grid-area:kop}
+html.tel .cr-avond .cr-regels{grid-area:zinnen;align-self:start}
+html.tel .cr-avond .cr-regels p{font-size:1.1em;line-height:1.4}
+html.tel .cr-avond .cr-blad{grid-area:blad;align-self:center;max-height:100%;overflow:auto;padding:12px 18px}
+html.tel .cr-avond .cr-blad .cr-doel{grid-template-columns:4.6em minmax(0,1fr) auto}
+html.tel .cr-avond .cr-voet{grid-area:voet;justify-content:flex-end}
+/* the morning and the counter: name and figures above, the tabs below at the thumb, everything between them is for the page */
+html.tel :is(.cr-ochtend,.cr-balie) .cr-vel{height:100%;display:grid;gap:8px 12px;grid-template:"terug kop kop" auto "vlak vlak vlak" minmax(0,1fr) "tabs tabs hoofd" auto/auto minmax(0,1fr) auto}
+html.tel .cr-balie .cr-vel{grid-template:"kop kop" auto "vlak vlak" minmax(0,1fr) "tabs hoofd" auto/minmax(0,1fr) auto}
+html.tel :is(.cr-ochtend,.cr-balie) header{grid-area:kop;align-items:center;flex-wrap:nowrap}
+html.tel :is(.cr-ochtend,.cr-balie) h1{font-size:1.5em}
+html.tel .cr-ochtend .cr-onder{font-size:.9em;line-height:1.25}
+html.tel :is(.cr-ochtend,.cr-balie) .cr-tabs{grid-area:tabs;gap:2px;flex-wrap:nowrap;align-items:center}
+html.tel .cr button.cr-tab{min-height:44px;padding:8px 14px;font-size:.96em}
+html.tel :is(.cr-ochtend,.cr-balie) .cr-inhoud{grid-area:vlak;padding:10px 18px}
+html.tel :is(.cr-ochtend,.cr-balie) .cr-voet{display:contents}
+html.tel :is(.cr-ochtend,.cr-balie) .cr-voet .cr-hoofd{grid-area:hoofd}
+html.tel :is(.cr-ochtend,.cr-balie) .cr-voet span{display:none}
+html.tel .cr-ochtend .cr-voet .cr-zacht{grid-area:terug;align-self:center;width:44px;padding:0;font-size:0}
+html.tel .cr-ochtend .cr-voet .cr-zacht::before{content:"‹";font:500 28px/1 var(--text);position:relative;top:-2px}
+html.tel .cr-cijfers{gap:22px;flex:none}
+html.tel .cr-cijfers dt{font-size:14px;line-height:1.2}
+html.tel .cr-cijfers dd{font-size:1.25em}
+html.tel .cr-inhoud>div{gap:8px}
+html.tel .cr-klanten{gap:clamp(10px,3vw,36px)}
+html.tel .cr-klanten .cr-gezicht{width:min(100%,24vh)}
+html.tel .cr-klanten time{margin-top:3px}
+html.tel .cr-klanten b{font-size:1.25em}
+html.tel .cr-klanten span:last-child{font-size:.9em;line-height:1.25}
+html.tel .cr-onderaan{padding-top:8px;gap:20px}
+html.tel .cr-dagdoel{font-size:1.1em;line-height:1.2}
+html.tel .cr-dagdoel small,html.tel .cr-dagdoel em{font-size:14px!important;line-height:1.35}
+html.tel .cr-nieuws{font-size:.92em;line-height:1.3}
+html.tel .cr-inhoud .cr-doel{padding:.42em 0!important}
+html.tel .cr-kaarten{gap:10px}
+html.tel .cr-kaarten li{flex:1 1 0;max-width:9.5em;padding:12px 8px 10px;gap:3px}
+html.tel .cr-kaarten b{font-size:2.5em}
+html.tel .cr-inhoud .cr-uitleg{font-size:.92em;line-height:1.3}
+html.tel .cr-rijen li,html.tel .cr-spullen li{padding:6px 0;gap:14px}
+html.tel .cr-rijen li>b{width:7em}
+html.tel .cr-inhoud button.cr-knop{min-height:44px;padding:8px 16px}
+html.tel .cr-spullen{column-gap:28px}
+html.tel .cr-spullen span{font-size:14px;line-height:1.3}
+html.tel .cr-spullen em{font-size:14px;max-width:8.4em;line-height:1.3}
+html.tel .cr-boek li{gap:14px;padding:8px 0}
+html.tel .cr-boek q{margin-top:2px;line-height:1.3}
+/* the bill */
+html.tel .cr-kassa .cr-vel{min-height:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,4vw,44px)}
+html.tel .cr-bon{padding:14px 20px 18px;min-height:0}
+html.tel .cr-bon header{padding-bottom:9px;margin-bottom:4px!important}
+html.tel .cr-bon h1{font-size:1.25em}
+html.tel .cr-post{font-size:1.04em;padding:.28em 0}
+html.tel .cr-post.totaal{font-size:1.45em;padding-top:.4em;margin-top:.3em!important}
+html.tel .cr-naast{gap:14px}
+html.tel .cr-oordeel .cr-sterren{font-size:2em}
+html.tel .cr-naast blockquote p{font-size:1.15em;line-height:1.35}
+html.tel .cr-groei p{margin-top:.25em!important}
+/* pause: the sliders left, the switches right */
+html.tel .cr-pauze .cr-vel{height:100%;max-height:400px;max-width:860px;display:grid;gap:10px 36px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto repeat(3,minmax(0,64px)) auto;grid-auto-flow:column;align-content:center}
+html.tel .cr-pauze h1{grid-column:1/-1;grid-row:1;margin:0!important}
+html.tel .cr-pauze label.cr-rij{grid-column:1}
+html.tel .cr-pauze div.cr-rij{grid-column:2}
+html.tel .cr-pauze div.cr-rij:nth-of-type(1){grid-row:2}html.tel .cr-pauze div.cr-rij:nth-of-type(2){grid-row:3}
+html.tel .cr-pauze .cr-voet{grid-column:1/-1;grid-row:5;margin:0!important}
+html.tel .cr-rij{min-height:52px;padding-bottom:0!important}
+/* a slider for a thumb of flesh and blood */
+html.aanraak .cr-rij input{-webkit-appearance:none;appearance:none;flex:1;max-width:15em;height:44px;background:none;touch-action:none}
+html.aanraak .cr-rij input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#ffffff3d}
+html.aanraak .cr-rij input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fbe2ac,#eec67b 50%,#c8964a);box-shadow:0 3px 9px #12040a80}
+/* the smallest phones */
+@media(max-width:740px){
+  html.tel :is(.cr-seizoen,.cr-oordeel) .cr-vel{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);column-gap:20px}
+  html.tel :is(.cr-seizoen,.cr-oordeel) .cr-doelen{padding:2px 14px}
+  html.tel :is(.cr-seizoen,.cr-oordeel.cr-pagina,.cr-avond) .cr-doel{grid-template-columns:4.6em minmax(0,1fr) auto;gap:10px;padding:.5em 0!important}
+  html.tel .cr-seizoen .cr-wat,html.tel .cr-oordeel .cr-wat{font-size:.95em;line-height:1.3}
+  html.tel .cr-begin .cr-vel{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+  html.tel .cr-ochtend .cr-onder{font-size:14px;letter-spacing:-.01em}
+  html.tel .cr-cijfers{gap:14px}html.tel .cr-cijfers dd{font-size:1.12em}html.tel .cr-cijfers dd em{font-size:14px}
+  html.tel .cr-begin h1{font-size:2.2em}
+  html.tel .cr-avond .cr-vel{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:20px}html.tel .cr-avond .cr-wat{font-size:.95em;line-height:1.3}
+  html.tel .cr-oordeel.cr-pagina .cr-voet .cr-hoofd{font-size:15.5px;padding-inline:8px}
+  html.tel .cr-ochtend .cr-vel{column-gap:10px}
+  html.tel .cr-klanten .cr-gezicht{width:min(100%,19vh)}
+  html.tel .cr-kaarten li{padding-inline:4px}html.tel .cr-kaarten span{font-size:15px}
+  html.tel .cr button.cr-tab{padding:8px 11px}
+}
+html.tel .cr-groot .cr-klanten .cr-gezicht{width:min(100%,19vh)}
