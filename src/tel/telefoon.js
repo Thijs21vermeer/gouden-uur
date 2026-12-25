@@ -11,6 +11,7 @@ if (AANRAAK) {
   const H = document.documentElement; H.classList.add('aanraak'); if (TELEFOON) H.classList.add('tel');
   for (const n of ['basis', 'salon', 'haar', 'zaak']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./${n}.css`, import.meta.url).href; document.head.append(l); }
   for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) addEventListener(n, e => e.preventDefault(), { passive: false });   // the page itself never zooms
-  const stand = () => { H.classList.toggle('staand', TELEFOON && innerHeight > innerWidth); }; addEventListener('resize', stand); stand();
+  let maat = innerWidth + 'x' + innerHeight; const stand = () => { maat = innerWidth + 'x' + innerHeight; H.classList.toggle('staand', TELEFOON && innerHeight > innerWidth); }; addEventListener('resize', stand); stand();
+  setInterval(() => { if (scrollX || scrollY) scrollTo(0, 0); if (maat !== innerWidth + 'x' + innerHeight) dispatchEvent(new Event('resize')); }, 500);   // turned while it opens: the phone then changes the size without a word
   const p = document.createElement('div'); p.className = 'draai'; p.setAttribute('role', 'status'); p.innerHTML = '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M50 30a20 20 0 0 1-14 24M36 54l5-4M36 54l4 5"/></svg><b>Draai je telefoon</b><span>Lukt het niet? Zet dan het draaislot uit.</span>'; (document.body || H).append(p);
 }

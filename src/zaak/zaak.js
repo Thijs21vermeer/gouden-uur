@@ -316,7 +316,7 @@ export class Zaak {
   // ---- every picture ----------------------------------------------------------------------------------------------
   resize() {
     const c = this.canvas, w = Math.max(2, c.clientWidth || innerWidth || 1280), h = Math.max(2, c.clientHeight || innerHeight || 800), cap = Math.min(this.level.max, devicePixelRatio || 1); if (cap !== this.gov.cap || Math.abs(w * h / this.gov.points - 1) > 0.15) this.gov.fit(cap, w * h);
-    this.pr = this.vast || this.gov.pixelRatio; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false); this.renderer.getDrawingBufferSize(this.size); this.pipe.setSize(this.size.x, this.size.y); const a = w / h, cam = this.camera; cam.aspect = a; cam.fov = 2 * Math.atan(Math.tan(29 * D) * clamp(1.35 / a, 1, 1.5)) / D; cam.updateProjectionMatrix();   // a narrow window sees a little higher
+    this.pr = this.vast || this.gov.pixelRatio; this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false); this.renderer.getDrawingBufferSize(this.size); this.pipe.setSize(this.size.x, this.size.y); const a = w / h, cam = this.camera; cam.aspect = a; cam.fov = 2 * Math.atan(Math.tan(29 * D) * clamp(1.35 / a, 1, 1.5) * Math.min(1, 1.87 / a)) / D; cam.updateProjectionMatrix();   // a narrow window sees a little higher, a phone on its side no wider than 92 degrees: beyond that people at the edge are pulled wide
   }
   /** Somebody cannot pass: she asks, and a player who stays put takes a step aside. */
   langs(M, dt) {

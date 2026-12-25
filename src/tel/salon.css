@@ -40,13 +40,14 @@ html.tel .hostbox .panel input[type=range]{height:44px;touch-action:none}html.te
 html.tel .hostbox.open .gaan{opacity:0;pointer-events:none}html.tel .hostbox.open .gaan button{pointer-events:none}
 /* the small steps of one spot, under the text */
 html.tel .hostbox .chain{top:calc(var(--t) + 52px)}
+html.tel .hostbox .chain:has(>:nth-child(5)){left:calc(var(--l) + var(--tile) + 18px);transform:none;max-width:calc(100vw - var(--l) - var(--r) - var(--tile) - 18px);gap:1px;overflow:auto hidden;scrollbar-width:none}html.tel .hostbox .chain:has(>:nth-child(5))>*{padding:6px 10px 6px 8px;gap:6px;font-size:15px}
 html.tel .hostbox .nudge{top:calc(var(--t) + 56px);max-width:min(268px,calc(100vw - var(--l) - var(--r) - 330px));width:max-content;white-space:normal;text-align:center;text-wrap:balance;font-size:15px;line-height:1.25;padding:9px 16px;z-index:5}html.tel .hostbox .chain:not([hidden])~.nudge{top:calc(var(--t) + 104px)}
 html.tel .fring span{width:auto;display:block}html.tel .hostbox .lab,html.tel .fring span{font-size:15px;padding:4px 10px}
 html.tel .hostbox .hand svg{width:44px;height:auto;margin:-6px 0 0 -16px}
 html.tel .hostbox.holding .left>*{transition:opacity .2s}
 /* what she wants: folded, over the button for the next step */
 html.tel .visitlayer .eiskaart{left:auto;right:var(--r);bottom:calc(var(--b) + 54px);width:auto;max-width:230px;border-radius:13px}html.tel .visitlayer .eiskaart:not(.dicht){width:230px}
-html.tel .visitlayer .eiskop{min-height:44px;padding:5px 11px 6px 14px;border-radius:13px}html.tel .visitlayer .eiskop b{font:600 15px/1.2 var(--text)}html.tel .visitlayer .eiskop span{font-size:14px;line-height:1.2}
+html.tel .visitlayer .eiskaart.dicht:has(ul) .eiskop{pointer-events:none}html.tel .visitlayer .eiskop{min-height:44px;padding:5px 11px 6px 14px;border-radius:13px}html.tel .visitlayer .eiskop b{font:600 15px/1.2 var(--text)}html.tel .visitlayer .eiskop span{font-size:14px;line-height:1.2}
 html.tel .visitlayer .eiskaart ul{padding:0 12px 11px;gap:6px}html.tel .visitlayer .eiskaart li{font-size:14px;line-height:1.25;grid-template-columns:20px 1fr;gap:8px}html.tel .visitlayer .eiskaart li i{width:20px;height:20px}
 html.tel-open .visitlayer .eiskaart{opacity:0;pointer-events:none}html.tel-open .visitlayer .eiskaart button{pointer-events:none}
 /* pause */
@@ -106,3 +107,6 @@ html.tel .salonprints .side .btns{gap:6px;flex-wrap:wrap}html.tel .salonprints .
 html.tel #load.salon[data-page=looks]{grid-template-columns:minmax(0,1fr)}html.tel #load.salon[data-page=looks] .lead{display:none}html.tel .looks{position:relative;gap:4px;justify-items:stretch;height:calc(100vh - var(--t) - var(--b));grid-template-rows:46px minmax(0,1fr)}html.tel .looks h2{font-size:26px;padding-left:112px;align-self:center}html.tel .looks>.plain{position:absolute;left:0;top:0;min-height:44px;padding:8px 16px}html.tel .looks>p{padding-left:112px}
 html.tel .prints-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px 18px;max-height:none;padding:10px 8px 16px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}html.tel .prints-grid::-webkit-scrollbar{display:none}html.tel .polaroid{padding:7px 7px 8px}html.tel .polaroid b{font-size:17px;margin-top:4px}html.tel .polaroid .harten{display:flex;margin:3px 0 0}html.tel .polaroid .kinds{display:flex;gap:3px}html.tel .polaroid:hover{scale:1;rotate:var(--tilt)}
 html.tel .notice{font-size:15px;padding:9px 14px}
+/* the smallest phones: the line of the task gets the room there is, and the settings go under the links of the chain */
+@media (max-width:720px){html.tel .hostbox .chain:has(>:nth-child(5))>.was{font-size:0;gap:0;padding:6px}html.tel .hostbox .now{padding:5px 9px}html.tel .hostbox .now p{font-size:14px;line-height:1.18}
+html.tel .hostbox:has(>.chain:not([hidden])) .instel{top:calc(var(--t) + 106px);max-width:200px}html.tel .hostbox:has(>.chain:not([hidden])) .panel{top:calc(var(--t) + 160px);max-height:calc(100vh - var(--t) - var(--b) - 160px)}}

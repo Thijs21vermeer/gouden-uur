@@ -15,7 +15,7 @@ html.aanraak .uiroot input[type=range]{touch-action:none}
 .uiroot .ring.down{border-width:2.5px;box-shadow:0 0 0 1.5px #2a0f1880}
 
 /* --- a phone, lying --- */
-html.tel .uiroot{--fs:15px;--gap:10px;--tile:84px;--kol:94px;--r:calc(var(--vr) + 10px);--l:calc(var(--vl) + 10px);--t:calc(var(--vt) + 8px);--b:calc(max(var(--vb) - 6px,0px) + 8px);font-size:15px;line-height:1.35}
+html.tel .uiroot{--fs:15px;--gap:10px;--tile:84px;--kol:98px;--r:calc(var(--vr) + 10px);--l:calc(var(--vl) + 10px);--t:calc(var(--vt) + 8px);--b:calc(max(var(--vb) - 6px,0px) + 8px);font-size:15px;line-height:1.35}
 html.tel.big .uiroot{--fs:17px}
 html.tel .uiroot button{min-height:44px;font-size:var(--fs)}
 html.tel .uiroot button:hover{background:var(--plum2)}html.tel .uiroot .go:hover{background:var(--blond)}   /* a finger leaves no hover behind */
@@ -37,7 +37,7 @@ html.tel .uiroot .gaan button{display:flex;align-items:center;gap:6px;min-height
 html.tel .uiroot .bottom{left:var(--l);right:auto;top:calc(var(--t) + 54px);bottom:var(--b);transform:none;max-width:none;display:flex;flex-direction:row;align-items:flex-end;gap:6px;pointer-events:none}
 html.tel .uiroot .tray{flex:none;flex-direction:column;gap:3px;padding:5px;width:var(--kol);max-width:none;max-height:100%;border-radius:16px;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto;-webkit-overflow-scrolling:touch}
 html.tel .uiroot :is(.tray,.steps,.panel,.tabs,.reps)::-webkit-scrollbar{display:none}
-html.tel .uiroot .tray .tile{flex:none;touch-action:pan-y;width:100%;min-width:0;min-height:58px;padding:5px 2px 9px;gap:2px;font-size:14px;line-height:1.05;letter-spacing:-.015em;border-radius:12px;hyphens:auto}
+html.tel .uiroot .tray .tile{flex:none;touch-action:pan-y;width:100%;min-width:0;min-height:58px;padding:5px 2px 9px;gap:2px;font-size:14px;line-height:1.05;letter-spacing:-.015em;border-radius:12px;hyphens:manual}
 html.tel .uiroot .tile .ic{width:27px;height:27px}html.tel .uiroot .tile .pr{bottom:3px;left:10px;right:10px}html.tel .uiroot .tray .tile.all .ic{width:22px;height:22px}
 html.tel .uiroot .tile:hover{background:none}html.tel .uiroot .tile[aria-pressed=true]{background:var(--blond)}html.tel .uiroot .tile:active{background:var(--plum2)}html.tel .uiroot .tile[aria-pressed=true]:active{background:#ffdf9f}
 html.tel .uiroot .tray .groep{min-height:46px;grid-template-columns:1fr auto;align-items:center;justify-items:start;padding:4px 5px 4px 9px;color:var(--blond);text-align:left;position:sticky;top:0;z-index:1;background:#43202b}html.tel .uiroot .tray .tile.groep .ic{width:16px;height:16px;rotate:-90deg}
@@ -69,15 +69,15 @@ html.tel .uiroot:has(.panel.bowl:not([hidden])) .gaan{opacity:1;pointer-events:a
 /* what she says, and the lists */
 html.tel .uiroot .say{margin-left:calc(var(--kol) + 8px);font-size:15px;line-height:1.3;padding:8px 13px 10px;max-width:min(206px,25vw)}html.tel .uiroot .say b{font-size:15px}
 html.tel .uiroot .steps{width:264px;max-height:calc(100vh - var(--t) - var(--b) - 54px);touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;box-shadow:0 14px 40px #1a080f90;background:#2a0f18f7}html.tel .uiroot .steps button{touch-action:pan-y;padding:6px 12px;font-size:16px}html.tel .uiroot .steps small{font-size:14px}
-html.tel .uiroot .reps{width:auto;margin-left:calc(var(--kol) + 8px);max-width:min(300px,34vw);max-height:calc(100vh - 170px);overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}html.tel .uiroot .reps button{touch-action:pan-y}html.tel .uiroot .reps:has(.wish){width:min(560px,60vw);max-width:none;grid-template-columns:1fr 1fr}html.tel .uiroot .wish span span{font-size:14px}
-html.tel .uiroot .nudge{left:calc((100vw + var(--l) + var(--kol) - 150px)/2);top:calc(var(--t) + 56px);max-width:min(360px,calc(100vw - var(--l) - var(--r) - var(--kol) - 232px));width:max-content;white-space:normal;text-align:center;text-wrap:balance;font-size:15px;line-height:1.25;padding:8px 14px;z-index:5}
+html.tel .uiroot .reps{width:auto;margin-left:calc(var(--kol) + 8px);max-width:min(206px,25vw);max-height:calc(100vh - 170px);overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}html.tel .uiroot .reps button{touch-action:pan-y;font-size:15px;line-height:1.2;padding:8px 12px}html.tel .uiroot .reps:has(.wish){width:min(560px,60vw);max-width:none;grid-template-columns:1fr 1fr}html.tel .uiroot .wish span span{font-size:14px}
+html.tel .uiroot .nudge{left:calc((100vw + var(--l) + var(--kol) - var(--r) - 216px)/2);top:calc(var(--t) + 56px);max-width:min(360px,calc(100vw - var(--l) - var(--r) - var(--kol) - 236px));width:max-content;white-space:normal;text-align:center;text-wrap:balance;font-size:15px;line-height:1.25;padding:8px 14px;z-index:5}
 html.tel .uiroot .lab{font-size:15px;padding:4px 10px}html.tel .uiroot .knot span{font-size:14px;padding:1px 7px}
 html.tel .uiroot .hand svg{width:44px;height:auto;margin:-6px 0 0 -16px}html.tel .uiroot .hand.down>div,html.tel .uiroot .hand.up>div{animation-name:h-neer}html.tel .uiroot .hand.side>div,html.tel .uiroot .hand.spin>div{animation-name:h-zij}
 @keyframes h-neer{0%{transform:translateY(-44px);opacity:0}18%,80%{opacity:1}100%{transform:translateY(56px);opacity:0}}@keyframes h-zij{0%{transform:translateX(-46px);opacity:0}18%,82%{opacity:1}100%{transform:translateX(46px);opacity:0}}
 html.tel .uiroot .wait{right:var(--r);top:calc(var(--t) + 54px);min-width:190px;padding:10px 16px 12px;gap:4px;border-radius:14px}html.tel .uiroot .wait .ttl{font-size:20px}html.tel .uiroot .wait svg{width:92px;height:92px}
 
 /* at work: what lies beside her steps back, and nothing can be touched by accident */
-html.tel .uiroot :is(.say,.gaan){transition:opacity .18s}html.tel .uiroot.werkt :is(.panel,.say,.gaan){opacity:.18;pointer-events:none}html.tel .uiroot.werkt :is(.panel,.gaan,.left,.top) *{pointer-events:none}
+html.tel .uiroot .gaan{transition:opacity .18s}html.tel .uiroot.werkt :is(.panel,.say,.gaan,.reps){opacity:.18;pointer-events:none}html.tel .uiroot.werkt :is(.panel,.gaan,.left,.top) *{pointer-events:none}
 
 /* pages over the picture */
 html.tel .uiroot .over{padding:8px var(--r) 8px var(--l);touch-action:pan-y;overscroll-behavior:contain;z-index:6}
@@ -85,5 +85,17 @@ html.tel .uiroot .card{width:min(700px,100%);gap:6px 28px;padding:14px 22px 16px
 html.tel .uiroot .row{grid-template-columns:minmax(0,1fr) 148px;gap:10px}html.tel .uiroot .row small{font-size:14px;line-height:1.2}html.tel .uiroot .row .seg button{font-size:15px;min-height:44px}
 html.tel .uiroot .btns button{min-height:46px}
 /* what she says between two treatments stands in the same place as here, one at a time */
-html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{left:calc(var(--l) + 102px);top:calc(var(--t) + 54px);bottom:auto;max-width:min(206px,25vw)}html.tel:has(.visitlayer>.say:not([hidden])) .uiroot .say{visibility:hidden}
+html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{left:calc(var(--l) + 106px);top:calc(var(--t) + 54px);bottom:auto;max-width:min(206px,25vw)}html.tel:has(.visitlayer>.say:not([hidden])) .uiroot .say{visibility:hidden}
 html.tel .uiroot .hand{z-index:4}
+/* the list of groups lies over what is beside it; in the long list the name of the group stays on top */
+html.tel .uiroot .bottom:has(.tabs:not([hidden])){z-index:5}html.tel .uiroot .tray:has(.groep){scroll-padding-top:54px}html.tel .uiroot .tray:not(:has(.groep)){scroll-padding-top:36px}html.tel .uiroot .tray{scroll-padding-bottom:36px}
+/* a remark comes between: what she says makes room */
+html.tel .uiroot :is(.say,.reps:not(:has(.wish))),html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{transition:opacity .18s,translate .22s}html.tel .uiroot:has(.nudge.on):not(:has(.panel.bowl:not([hidden]))) :is(.say,.reps:not(:has(.wish))),html.tel:has(.uiroot:not([hidden]) .nudge.on) .visitlayer>.say{translate:0 62px}
+/* beside the bowl there is no room for a remark, below it there is */
+html.tel .uiroot:has(.panel.bowl:not([hidden])) .nudge{top:auto;bottom:var(--b);left:calc((100vw + var(--l) + var(--kol) - var(--r) - 176px)/2);max-width:calc(100vw - var(--l) - var(--r) - var(--kol) - 196px)}
+html.tel .uiroot .tray.op:not(.neer):has(.groep){-webkit-mask-image:none;mask-image:none}html.tel .uiroot .tray.op.neer:has(.groep){-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0002);mask-image:linear-gradient(#000 calc(100% - 34px),#0002)}
+html.tel .uiroot .row .seg button{min-width:46px}
+/* a small phone: what she says keeps beside her face */
+@media(max-width:760px){html.tel .uiroot .say,html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{max-width:150px;padding:7px 10px 8px;font-size:14px;line-height:1.25}html.tel .uiroot .reps:not(:has(.wish)){max-width:150px}html.tel .uiroot .reps button{font-size:14px;padding:6px 10px}}
+/* while the bowl is open, the tubes need the place where she speaks */
+html.tel .uiroot:has(.panel.bowl:not([hidden])) .say,html.tel:has(.uiroot:not([hidden]) .panel.bowl:not([hidden])) .visitlayer>.say{visibility:hidden}

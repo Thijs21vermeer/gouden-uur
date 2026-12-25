@@ -1,6 +1,7 @@
 /* Only fetched where there are fingers (tel/telefoon.js). What holds everywhere: no selecting, no page that scrolls away, the notch, and the question to turn the phone. */
 :root{--vl:env(safe-area-inset-left,0px);--vr:env(safe-area-inset-right,0px);--vt:env(safe-area-inset-top,0px);--vb:env(safe-area-inset-bottom,0px)}
-html.aanraak,html.aanraak body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:none}
+/* a height of its own: a page nailed to the screen (position:fixed) kept the height it had standing up when the phone was turned while the game opened from the home screen, 62 too low, with an empty strip below */
+html.aanraak,html.aanraak body{position:static;width:100%;height:100vh;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:none}
 html.aanraak *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html.aanraak :not(input,textarea){-webkit-user-select:none;user-select:none}
 html.aanraak button{touch-action:manipulation}
