@@ -88,7 +88,7 @@ html.tel .uiroot .btns button{min-height:46px}
 html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{left:calc(var(--l) + 106px);top:calc(var(--t) + 54px);bottom:auto;max-width:min(206px,25vw)}html.tel:has(.visitlayer>.say:not([hidden])) .uiroot .say{visibility:hidden}
 html.tel .uiroot .hand{z-index:4}
 /* the list of groups lies over what is beside it; in the long list the name of the group stays on top */
-html.tel .uiroot .bottom:has(.tabs:not([hidden])){z-index:5}html.tel .uiroot .tray:has(.groep){scroll-padding-top:54px}html.tel .uiroot .tray:not(:has(.groep)){scroll-padding-top:36px}html.tel .uiroot .tray{scroll-padding-bottom:36px}
+html.tel .uiroot .bottom:has(.tabs:not([hidden])){z-index:5}html.tel .uiroot:has(.tabs:not([hidden])) :is(.nudge,.say),html.tel:has(.uiroot:not([hidden]) .tabs:not([hidden])) .visitlayer>.say{visibility:hidden}html.tel .uiroot .tray:has(.groep){scroll-padding-top:54px}html.tel .uiroot .tray:not(:has(.groep)){scroll-padding-top:36px}html.tel .uiroot .tray{scroll-padding-bottom:36px}
 /* a remark comes between: what she says makes room */
 html.tel .uiroot :is(.say,.reps:not(:has(.wish))),html.tel:has(.uiroot:not([hidden]) .tray:not([hidden])) .visitlayer>.say{transition:opacity .18s,translate .22s}html.tel .uiroot:has(.nudge.on):not(:has(.panel.bowl:not([hidden]))) :is(.say,.reps:not(:has(.wish))),html.tel:has(.uiroot:not([hidden]) .nudge.on) .visitlayer>.say{translate:0 62px}
 /* beside the bowl there is no room for a remark, below it there is */
