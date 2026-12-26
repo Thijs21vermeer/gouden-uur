@@ -34,6 +34,10 @@ export const MANIER = {
   ingrid: { v: .86, stap: .71, heup: .70, arm: .75, rug: 2.5, breed: .056, veer: .70, om: 1.0, lach: .18 },       // retired teacher, 63
   priya:  { v: 1.06, stap: .79, heup: .90, arm: .90, rug: .0, breed: .048, veer: .85, om: .8, lach: .18 },        // doctor, caring
   sofia:  { v: 1.12, stap: .80, heup: 1.25, arm: 1.20, rug: -3.0, breed: .042, veer: 1.10, om: 1.1, lach: .26 },  // dancer
+  omar:   { v: 1.02, stap: .78, heup: .55, arm: 1.05, rug: 2.0, breed: .070, veer: 1.00, om: 1.2, lach: .24 },    // nurse on the children's ward, friendly
+  kwame:  { v: 1.06, stap: .82, heup: .50, arm: .85, rug: -2.0, breed: .062, veer: .80, om: .6, lach: .14 },     // pilot, straight back, no hurry
+  sven:   { v: 1.00, stap: .86, heup: .45, arm: .80, rug: 1.5, breed: .064, veer: .75, om: 1.3, lach: .16 },     // forest ranger, long calm steps, looks at everything
+  hiro:   { v: .98, stap: .76, heup: .50, arm: .75, rug: 4.0, breed: .056, veer: .90, om: 1.0, lach: .06 },      // draws comics, a little bent
   lotte:  { v: 1.00, stap: .76, heup: 1.00, arm: 1.10, rug: 1.0, breed: .052, veer: 1.20, om: 1.1, lach: .30 },   // baker, laughs easily
 };
 const MOODS = {
@@ -99,7 +103,7 @@ function plan({ x, z, yaw, v = 0, fase = null, voeten, eerst }, punten, { snel, 
 // ---------- loading ----------
 const loader = new GLTFLoader();
 /** vrij(x, z): may somebody stand here? (as in plekken.js, which is asked when nothing is given) */
-export async function loadMens({ who, renderer, assets = new URL('../../assets/', import.meta.url).href, hair, huid = null, fijn = null, lak = null, seed, vrij }) {
+export async function loadMens({ who, renderer, assets = new URL('../../assets/', import.meta.url).href, hair, huid = null, fijn = null, lak = null, verf = null, seed, vrij }) {
   vrij ??= await import('./plekken.js').then(p => p.vrij, () => null) ?? (() => true);
   const id = who.id ?? who, dir = `${assets}clients/${id}/`, [gltf, gezichtje, plat, fijnNu] = await Promise.all([loader.loadAsync(dir + 'mens.glb'), haalGezicht(who.urls?.client ?? assets + (id === 'fenna' ? 'client.glb' : `clients/${id}/client.glb`)), haarVan(kan(hair) ? hair : dir + 'mens_haar.bin').catch(() => null), fijn ?? fetch(dir + 'mens_fijn.bin').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Uint8Array(b, 0, 2)[0] === 0x1f ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b).catch(() => null)]);
   const root = gltf.scene.getObjectByName('mens'), info = root.userData, M = { ...MANIER.fenna, ...MANIER[id] }, object = new THREE.Group(); object.name = 'mens_' + id; object.add(root); root.position.set(0, 0, 0);
@@ -123,7 +127,7 @@ export async function loadMens({ who, renderer, assets = new URL('../../assets/'
   const tmpA = V(), tmpB = V(), tmpC = V(), tmpD = V(), tmpE = V(), tmpF = V();
 
   // ---- what she looks like: uiterlijk.js (skin, eyes, clothes) and haren.js; the face shapes work on everything that has them
-  const kleur = { uHaar: { value: new THREE.Color(0) }, uDek: { value: 0 } }, uit = new Uiterlijk({ renderer, g: gezichtje, mesh, P, B, info, object, kleur, huid, fijn: fijnNu, lak, aniso: Math.min(AANRAAK ? 4 : 8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4) }); await uit.klaar();
+  const kleur = { uHaar: { value: new THREE.Color(0) }, uDek: { value: 0 } }, uit = new Uiterlijk({ renderer, g: gezichtje, mesh, P, B, info, object, kleur, huid, fijn: fijnNu, lak, verf, aniso: Math.min(AANRAAK ? 4 : 8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4) }); await uit.klaar();
   const morph = n => { const l = []; for (const m of Object.values(mesh)) { const i = m.morphTargetDictionary?.[n]; if (i != null) l.push([m.morphTargetInfluences, i]); } return v => { for (const [a, i] of l) a[i] = v; }; }, vorm = Object.fromEntries(['blink', 'smile', 'jaw', 'browUp', 'browDown', 'lookDown', 'lookUp', 'squint', 'funnel', 'press', 'frown', 'zit'].map(n => [n, morph(n)]));
   let haar = null; const zetHaar = async v => { const a = v && !v.kop ? kan(v) ? await haarVan(v) : null : v; if (uit.weg) return; haar?.dispose(); haar = null; if (a) { haar = new Haren(renderer, a, { stoel: info.stoel, hoofd: P.head, nek: P.neck, borst: P.chest }); object.add(haar.mesh); kleur.uHaar.value.setRGB(...a.kop.wortel); } kleur.uDek.value = a ? 1 : 0; }; zetHaar(plat || null);
 

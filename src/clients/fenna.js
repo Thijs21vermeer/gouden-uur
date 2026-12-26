@@ -45,6 +45,7 @@ export default {
 
   text: { nl: {
     line: 'Lang blond haar, al drie jaar niet geknipt',
+    intake: { makeup: 'Morgen is de schoolfoto. Achtentwintig kinderen kijken netjes, en ik heb wallen.' },
     // what she asks of the work (src/salon/eisen.js): a few of these each visit
     eisen: {
       intro: 'Ik heb mijn wensen op een briefje gezet. Van mijn klas geleerd.', vrij: 'Jij mag kiezen! Ik kies al de hele dag voor achtentwintig kinderen.',
@@ -54,6 +55,7 @@ export default {
       wimpers: [['alleenlift', 'Alleen een lift, geen nieuwe wimpers'], ['stijl:natuurlijk', 'Nieuwe wimpers, maar heel natuurlijk'], ['kleur:bruin', 'Bruin, geen zwart'], ['geenmascara', 'Geen mascara, ik wrijf altijd']],
       nagels: [['kort', 'Kort, ik knutsel de hele dag'], ['kleur:koraal', 'Koraalrood, dat vinden de kinderen mooi'], ['kleur:balletroze', 'Zacht balletroze'], ['glans', 'Met een echte glanslaag'], ['riem', 'Nette randjes, er zit altijd lijm']],
       haar: [['knopen', 'Alle klitten eruit, ook die ene'], ['pijnloos', 'Voorzichtig, mijn hoofd is gevoelig'], ['geenlak', 'Geen haarlak, daar moet ik van niezen'], ['schouders', 'Niet korter dan mijn schouders'], ['droog', 'Goed droog, ik ga nog op de fiets']],
+      makeup: [['naturel', 'Gewoon ik, maar dan uitgeslapen'], ['kringen', 'Die wallen weg, het was rapportenweek'], ['lipkleur:koraal', 'Koraal op mijn lippen, dat lacht zo lekker'], ['look:vlinder', 'Een vlinder! Voor het lentefeest op school'], ['geenlijn', 'Geen eyeliner, ik wrijf altijd in mijn ogen']],
     },
     wishes: {
       recht: { name: 'Een rechte lijn', sub: 'Vijf centimeter eraf' },

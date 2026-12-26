@@ -29,8 +29,10 @@ export default {
       wimpers: [['stijl:pop', 'Grote ogen, vrolijk en rond'], ['kleur:bruin', 'Bruin, als kaneel'], ['geenmascara', 'Geen mascara, dat smelt bij de oven'], ['alleenlift', 'Alleen een lift, de rest valt in het beslag']],
       nagels: [['kort', 'Kort, voor het kneden'], ['riem', 'Het deeg eruit en de randjes netjes'], ['kleur:melkwit', 'Melkwit, als glazuur'], ['kleur:balletroze', 'Roze als een spekje'], ['geenkunst', 'Niets wat in het brood kan vallen']],
       haar: [['volume', 'Goed gerezen, met veel lucht'], ['droog', 'Lekker droog en warm'], ['pijnloos', 'Zachtjes, mijn hoofd is gauw rood'], ['kleurvrij', 'Mijn eigen blond houden'], ['schouders', 'Lang genoeg voor een staart']],
+      makeup: [['blos', 'Wangen als net uit de oven'], ['kringen', 'Ik bak elke nacht. Dat hoef je niet te zien'], ['gloss', 'Lippen met glazuur'], ['look:festival', 'Festival, met alle hagelslag erop'], ['sproeten', 'Sproetjes erbij, als maanzaad']],
     },
     intake: {
+      makeup: 'Meestal zit er bloem op mijn gezicht. Doe vandaag eens iets anders.',
       hello: ['Hallo hallo! Lotte. Ik heb broodjes bij me, voor straks.', 'Dag! Ik ben Lotte. Als er meel van me afvalt, dat hoort zo.'],
       huid: 'Mijn wangen staan altijd op stand oven. Kun jij ze een beetje blussen?',
       wenkbrauwen: 'Mijn wenkbrauwen? Die zijn blond. En meestal wit, van het meel.',

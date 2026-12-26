@@ -4,7 +4,7 @@ export const W = {
   straat: 'Bordje omdraaien',
   balie: 'De balie', afrekenen: n => `Afrekenen met ${n}`,
   stoel: 'De stoel', bed: 'Het bed', verder: n => `Verder met ${n}`,
-  begin: { haar: 'Beginnen met haar', huid: 'Beginnen met huid', wenkbrauwen: 'Beginnen met wenkbrauwen', wimpers: 'Beginnen met wimpers', nagels: 'Beginnen met nagels' },
+  begin: { haar: 'Beginnen met haar', huid: 'Beginnen met huid', wenkbrauwen: 'Beginnen met wenkbrauwen', wimpers: 'Beginnen met wimpers', nagels: 'Beginnen met nagels', makeup: 'Beginnen met make-up' },
   klant: { hallo: n => `Begroet ${n}`, mee: 'Kom maar mee', kassa: 'Loop maar mee naar de balie' },
   mee: 'Kom maar mee.', langs: 'Mag ik er even langs?',
   hallo: ['Hoi, wat fijn dat ik terecht kan.', 'Goedemorgen, ik heb er zin in.', 'Hallo, ik ben een beetje vroeg.'],

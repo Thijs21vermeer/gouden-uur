@@ -44,6 +44,7 @@ export default {
 
   text: { nl: {
     line: 'Volle bos, vanavond een fotoshoot',
+    intake: { makeup: 'Er komt een foto in de krant. Ik wil eruitzien alsof ik al gewonnen heb.' },
     // what she asks of the work (src/salon/eisen.js): a few of these each visit
     eisen: {
       intro: 'Ik heb drie punten. Ze zijn niet onderhandelbaar.', vrij: 'U krijgt een volmacht. Dat doe ik zelden.',
@@ -53,6 +54,7 @@ export default {
       wimpers: [['stijl:kat', 'Kattenoog'], ['lengte:11', 'Elf millimeter'], ['kleur:zwart', 'Zwart, zoals het hoort'], ['vol', 'Vol, de flitser is genadeloos']],
       nagels: [['vorm:amandel', 'Amandelvorm'], ['kleur:robijn', 'Robijnrood'], ['kleur:aubergine', 'Aubergine, bijna zwart'], ['glans', 'Glans die je van een meter ziet'], ['geenkunst', 'Geen steentjes, ik ben advocaat']],
       haar: [['olie', 'Olie, het moet glanzen op de foto'], ['gewassen', 'Eerst goed gewassen'], ['kleurvrij', 'Van de kleur blijf je af'], ['pijnloos', 'Zonder trekken. Ik onthoud alles.']],
+      makeup: [['look:zakelijk', 'Zakelijk. Ik win liever met argumenten'], ['lipkleur:rood', 'Rode lippen. De tegenpartij mag het weten'], ['gelijk', 'Links en rechts gelijk, zoals het hoort'], ['vast', 'Het blijft zitten tot het vonnis'], ['geenglitter', 'Geen glitter. De rechter ziet alles']],
     },
     wishes: {
       rond: { name: 'Rond en strak', sub: 'De lengte blijft staan' },

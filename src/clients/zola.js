@@ -9,7 +9,7 @@ const cuts = { fade: { stijl: 'natuur', side: 1, nape: 1, fade: 'midden', off: 1
 const washed = s => Math.max(p('nat')(s), s.wet > .8 ? 1 : 0);
 
 export default {
-  id: 'zola', name: 'Zola', full: 'Zola Mensah', age: 45, job: 'zangeres', time: '18.15', trait: 'warm en rustig', treatments: ['nagels', 'huid'],
+  id: 'zola', name: 'Zola', full: 'Zola Mensah', age: 45, job: 'zangeres', time: '18.15', trait: 'warm en rustig', treatments: ['nagels', 'huid', 'makeup'],
   files: { client: 'assets/clients/zola/client.glb', scalp: 'assets/clients/zola/scalp.glb', colliders: 'assets/clients/zola/colliders.json', fields: 'assets/clients/zola/body-fields.bin' },
   look: { skin: '#5e3b2b', hair: '#17100d', shape: 'round', top: '#d08a2a' }, cape: '#efe5d9',
   hair: { type: 'coily', length: .1, thickness: .95, colour: 'black' }, knots: 3, curls: true,
@@ -44,8 +44,10 @@ export default {
       wimpers: [['vol', 'Vol, zodat de achterste rij ze ziet'], ['stijl:pop', 'Grote open ogen'], ['kleur:zwart', 'Diep zwart'], ['lengte:12', 'Lang, twaalf millimeter']],
       nagels: [['kleur:kers', 'Rood, zoals mijn eerste plaat'], ['lang', 'Lang, ze moeten de microfoon sieren'], ['vorm:amandel', 'Amandelvorm'], ['kunst:chroom', 'Een spiegelglans, voor het licht'], ['glans', 'Glanzend tot in de rand']],
       haar: [['pijnloos', 'Zachtjes, mijn hoofd zingt mee'], ['olie', 'Wat olie, dat vind ik heerlijk'], ['gewassen', 'Eerst lekker wassen'], ['kleurvrij', 'Zwart blijft zwart, lieverd'], ['fade', 'Laat het zacht overlopen, zonder streep']],
+      makeup: [['oogkleur:goud', 'Goud op mijn ogen, lieverd'], ['lipkleur:bes', 'Donkere lippen, daar zingt het mooier mee'], ['glans', 'Licht op mijn jukbeenderen, voor de spot'], ['nepwimpers', 'Lange wimpers, die laat ik dansen'], ['vast', 'En dat het blijft tot het laatste lied']],
     },
     intake: {
+      makeup: 'Ik heb een nieuwe plaat, lieverd. En op de hoes sta ik. Maak er iets moois van.',
       hello: ['Dag lieverd. Ik ben Zola.', 'Goedemiddag. Zola. Wat ruikt het hier heerlijk.'],
       huid: 'Vijfentwintig jaar theaterschmink, en vanavond weer. Geef mijn huid eens een uurtje vrij.',
       wenkbrauwen: 'Mijn wenkbrauwen moeten tot achter in de zaal te lezen zijn.',

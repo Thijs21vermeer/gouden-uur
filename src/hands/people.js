@@ -16,6 +16,10 @@ export const PEOPLE = {
   zola: P([0.355, 0.228, 0.168], { seed: 9, age: 0.42, thin: 0.4, build: { fine: 0.45, african: 0.7 } }),
   lotte: P([0.885, 0.725, 0.655], { seed: 10, age: 0.32, thin: 0.25, freckles: 0.1, red: 1.3, build: { fine: 0.35, full: 0.35 } }),
   ingrid: P([0.862, 0.715, 0.645], { seed: 11, age: 0.9, thin: 0.9, dry: 0.6, build: { fine: 0.6 } }),
-  daan: P([0.835, 0.665, 0.575], { seed: 12, age: 0.35, thin: 0.6, size: 1.12, build: { man: 1 }, nail: { neglect: 1 } })
+  daan: P([0.835, 0.665, 0.575], { seed: 12, age: 0.35, thin: 0.6, size: 1.12, build: { man: 1 }, nail: { neglect: 1 } }),
+  omar: P([0.675, 0.495, 0.385], { seed: 13, age: 0.22, thin: 0.35, dry: 0.45, size: 1.10, build: { man: 1 }, nail: { neglect: 0.7 } }),
+  kwame: P([0.315, 0.20, 0.145], { seed: 14, age: 0.32, thin: 0.45, size: 1.12, build: { man: 1, african: 0.7 }, nail: { neglect: 0.6 } }),
+  sven: P([0.825, 0.655, 0.565], { seed: 15, age: 0.62, thin: 0.75, dry: 0.7, freckles: 0.2, red: 1.25, size: 1.14, build: { man: 1 }, nail: { neglect: 1 } }),
+  hiro: P([0.805, 0.645, 0.53], { seed: 16, age: 0.12, thin: 0.5, size: 1.04, build: { man: 0.8, fine: 0.3, asian: 0.5 }, nail: { neglect: 0.8 } })
 };
 export const handOf = id => PEOPLE[id] || PEOPLE.fenna;

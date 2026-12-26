@@ -46,6 +46,7 @@ export default {
 
   text: { nl: {
     line: 'Haar eigen krullen, voor het eerst',
+    intake: { makeup: 'Vanavond speel ik. Ik wil iets in mijn ogen wat je op de achterste rij nog ziet.' },
     // what she asks of the work (src/salon/eisen.js): a few of these each visit
     eisen: {
       intro: 'Ik heb er een lijstje van gemaakt. Drie regels, net een refrein.', vrij: 'Improviseer maar. Ik luister wel waar je heen gaat.',
@@ -55,6 +56,7 @@ export default {
       wimpers: [['stijl:open', 'Een open blik, alsof ik net wakker ben'], ['soort:enkel', 'Los gezet, een voor een'], ['alleenlift', 'Alleen een krul erin, net als mijn haar'], ['lengte:10', 'Tien millimeter, niet langer']],
       nagels: [['kort', 'Kort, anders raak ik de snaren niet'], ['kleur:nacht', 'Nachtblauw'], ['geenkunst', 'Niets erop wat kan loslaten'], ['riem', 'De randjes zacht, die zijn kapot gespeeld']],
       haar: [['olie', 'Een beetje olie, ze hebben dorst'], ['geenlak', 'Geen lak, ze moeten bewegen'], ['kleurvrij', 'Mijn eigen kleur blijft'], ['pijnloos', 'Rustig met de knopen, alsjeblieft']],
+      makeup: [['donker', 'Donkere ogen, als een langzaam nummer'], ['oogkleur:paars', 'Paars, zoals de lucht na een optreden'], ['lipkleur:bes', 'Lippen als bramen'], ['mat', 'Mat, onder de lampen glim ik al genoeg'], ['vast', 'Het moet drie toegiften blijven zitten']],
     },
     wishes: {
       pony: { name: 'Een krullende pony', sub: 'En twee centimeter eraf' },

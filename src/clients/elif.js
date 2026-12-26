@@ -32,8 +32,10 @@ export default {
       wimpers: [['alleenlift', 'Alleen een lift, ze zijn lang genoeg'], ['geenmascara', 'Geen mascara, die zakt uit door de stoom'], ['kleur:zwart', 'Zwart, dat is mijn eigen kleur'], ['stijl:kat', 'Een kattenoog, voor mijn vrije avond']],
       nagels: [['kort', 'Kort, ik sta de hele dag af te wassen'], ['kleur:karamel', 'Karamel, je raadt nooit waarom'], ['riem', 'De randjes netjes, die zijn kapot'], ['geenkunst', 'Geen versiering, dat komt in de koffie']],
       haar: [['droog', 'Droog, ik moet morgen om vijf uur op'], ['knopen', 'Alle klitten eruit, ook van de knot'], ['schouders', 'Het moet nog in een staart passen'], ['olie', 'Een druppel olie, geen plas'], ['geenlak', 'Geen lak'], ['kleurvrij', 'Mijn eigen kleur houden'], ['fade', 'De nek zonder streep, dat zie ik in de spiegel']],
+      makeup: [['kringen', 'Kringen weg. Ik sta om vijf uur op'], ['oogkleur:koper', 'Koper op mijn ogen, zoals mijn machine'], ['wenkbrauw', 'Wenkbrauwen strak, de rest rustig'], ['lipkleur:bruin', 'Lippen als een espresso'], ['mat', 'Mat, ik sta de hele dag in de stoom']],
     },
     intake: {
+      makeup: 'Vanavond sta ik eens aan de andere kant van de bar. Dat mag je zien.',
       hello: ['Dag! Elif. Ik ruik nog naar koffie, dat gaat er niet meer uit.', 'Hoi, ik ben Elif. Ik heb precies de hele middag, dus we doen het goed.'],
       huid: 'Mijn huid staat de hele dag in de stoom van de melk. Daar mag iets rustigs op.',
       wenkbrauwen: 'Mijn wenkbrauwen mogen vol blijven, maar ze moeten wel weten waar ze ophouden.',

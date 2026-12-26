@@ -18,6 +18,7 @@ import { vraag, NAMEN } from './lezer.js';
 import { kleding } from './kleding.js';
 import { Puistjes } from './puistjes.js';
 import { Lak } from './lak.js';
+import { Verf } from './verf.js';
 import { fijnLint, kanFijn } from './fijn.js';
 import { AANRAAK } from '../tel/telefoon.js';
 
@@ -71,7 +72,7 @@ function vast(d, m, patch, naam) {
 const GROT = 'outgoingLight *= vec3( 1.0, 0.94, 0.90 ) * mix( 0.05, 1.0, smoothstep( uLipZ - 0.045, uLipZ - 0.006, vZ ) );\n#include <opaque_fragment>';   // the mouth is a cave
 
 export class Uiterlijk {
-  constructor({ renderer, g, mesh, P, B, info, object, aniso = 8, kleur, huid = null, fijn = null, lak = null }) {
+  constructor({ renderer, g, mesh, P, B, info, object, aniso = 8, kleur, huid = null, fijn = null, lak = null, verf = null }) {
     Object.assign(this, { renderer, mesh, object, g, B }); const af = this.af = V(...info.stoel), h = huis(renderer), gez = this.gez = new THREE.Group(); gez.name = 'gezicht'; gez.position.copy(af).add(P.head).negate(); B.head.add(gez); this.zon = { value: 1 }; this.n = 0; this.m4 = new THREE.Matrix4();
     for (const k of ['eye_L', 'eye_R', 'lashes', 'teeth_upper', 'teeth_lower']) if (mesh[k]) { const o = mesh[k]; o.removeFromParent(); o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); delete mesh[k]; }
     // ---- pictures
@@ -86,9 +87,9 @@ export class Uiterlijk {
     // ---- skin
     const sk = mesh.skin, src = new THREE.MeshStandardMaterial({ map: T.albedo, normalMap: T.normal, roughnessMap: T.orm }); src.thicknessMap = T.thick; sk.material.dispose(); sk.material = src; for (const k of ['eyeBlinkLeft', 'eyeBlinkRight']) D[k] = D.blink;
     const sys = this.sys = hou(renderer, 'huid', () => new SkinSystem({ renderer, scene: new THREE.Scene(), mesh: sk, headCentre: HOOFD.clone().sub(af), eyes: { mid, gap }, shadowDepth: 7, size: AANRAAK ? 384 : 512, relief: h.relief })); h.relief ??= sys.relief; src.dispose(); sys.U.uBroad.value = Math.log2((g.beeld.albedo?.width || 2048) / 24);
-    const pu = this.puistjes = new Puistjes(); try { pu.zet({ id: info.id, geometry: sk.geometry, bind: sk.bindMatrix, mid, gap, na: huid }); } catch (e) { console.warn('mens: no spots', e); } const la = this.lak = new Lak(); la.zet(lak);
+    const pu = this.puistjes = new Puistjes(); try { pu.zet({ id: info.id, geometry: sk.geometry, bind: sk.bindMatrix, mid, gap, na: huid }); } catch (e) { console.warn('mens: no spots', e); } const la = this.lak = new Lak(); la.zet(lak); const ve = this.verf = new Verf(); this.verft = ve.zet(verf).catch(e => console.warn('mens: no make-up', e));
     const eigen = (m, uv) => { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, L, S, kleur); if (uv) s.uniforms.uSunFor = this.zon; else this.schijn = s;
-      s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float _haar; varying float vDicht;\nvoid main() {\n\tvDicht = _haar;'); s.fragmentShader = (uv ? 'uniform float uSunFor;\n' : '') + s.fragmentShader.replace('void main() {', 'varying float vDicht; uniform vec3 uHaar; uniform float uDek;\nvoid main() {').replace('//@ALBEDO', 'skinAlb = mix( skinAlb, uHaar * .55 + skinAlb * .05, uDek * smoothstep( .08, .55, vDicht ) * .94 );\n\t//@ALBEDO'); if (!uv) { pu.patch(s); la.patch(s); }
+      s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float _haar; varying float vDicht;\nvoid main() {\n\tvDicht = _haar;'); s.fragmentShader = (uv ? 'uniform float uSunFor;\n' : '') + s.fragmentShader.replace('void main() {', 'varying float vDicht; uniform vec3 uHaar; uniform float uDek;\nvoid main() {').replace('//@ALBEDO', 'skinAlb = mix( skinAlb, uHaar * .55 + skinAlb * .05, uDek * smoothstep( .08, .55, vDicht ) * .94 );\n\t//@ALBEDO'); if (!uv) { pu.patch(s); la.patch(s); ve.patch(s); }
       if (uv || m.userData.sunFor) s.fragmentShader = s.fragmentShader.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= uSunFor;'); }; m.customProgramCacheKey = () => 'mens-huid' + uv; }; eigen(sys.material, false); eigen(sys.uvMaterial, true);
     for (const m of [sys.material, sys.uvMaterial]) m.normalScale.set(1, 1); if (!eyes.lids0) { const naam = {}; for (const k of ['blink', 'lookDown', 'lookUp', 'squint', 'browUp', 'browDown']) naam['eye' + k] = D[k]; object.updateMatrixWorld(true); const was = object.position.clone(); eyes.findLids({ geometry: sk.geometry, isSkinnedMesh: true, bindMatrix: sk.bindMatrix, morphTargetDictionary: naam }); object.position.copy(was); }
     // ---- the small things on her face
@@ -148,7 +149,7 @@ export class Uiterlijk {
     }
     haren?.vooraf(scene, cam);
   }
-  dispose() { this.lak?.dispose();
+  dispose() { this.lak?.dispose(); if (this.verf) { this.verf.weg = true; this.verf.dispose(); }
     this.weg = true; const { renderer: r, sys, eyes, T, mesh } = this; for (const k of ['rtE', 'rtTmp', 'rtN', 'rtW0', 'rtW', 'rtInfo', 'rtMaps', 'rtBent']) sys[k]?.dispose(); for (const e of eyes.eyes) e.U.tIris.value.renderTarget?.dispose(); for (const k in T) { if (AANRAAK) T[k].image?.close?.(); T[k].dispose(); }
     const mats = [sys.material, sys.uvMaterial, sys.blur.material, ...eyes.eyes.map(e => e.mesh.material), mesh.clothing.material, this.eerst.material]; this.gez.traverse(o => { if (o.isMesh && !o.name.startsWith('look_eye')) { o.geometry.dispose(); mats.push(o.material); } }); this.gez.removeFromParent(); this.eerst.geometry.dispose(); this.eerst.removeFromParent(); stof(r, 'mens', mats); mesh.skin.material = mesh.clothing.material = LEEG;   // loadMens throws away what still hangs on her
   }

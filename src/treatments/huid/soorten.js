@@ -50,6 +50,14 @@ export const PLEKKEN = {
   elif: [['puistje', 0.09, 0.44, 0.9], ['meeeter', -0.10, -0.37, 1], ['meeeter', 0.09, -0.39, 1.1], ['meeeter', 0.0, -0.24, 0.9], ['gerst', -0.65, -0.36, 1], ['puistje', -0.74, -0.80, 1], ['haartje', 0.30, -1.53, 1], ['gerst', 0.68, -0.35, 0.9], ['bult', 0.76, -0.88, 0.9]],
   // a cook, long evenings over the pans: his nose above all
   daan: [['meeeter', -0.12, -0.38, 1.1], ['meeeter', 0.10, -0.40, 1.1], ['meeeter', 0.0, -0.26, 1], ['meeeter', 0.14, -0.27, 0.9], ['meeeter', -0.14, -0.25, 0.9], ['meeeter', 0.02, -0.42, 1], ['puistje', 0.09, 0.44, 0.9], ['haartje', -0.38, -1.54, 1], ['haartje', 0.30, -1.58, 1], ['puistje', 0.72, -0.74, 1], ['bult', -0.76, -0.90, 1]],
+  // a mask on his nose twelve hours a night, and hairs that grow in under his beard
+  omar: [['meeeter', -0.11, -0.38, 1.1], ['meeeter', 0.10, -0.40, 1], ['meeeter', 0.0, -0.26, 1], ['haartje', -0.40, -1.50, 1], ['puistje', 0.09, 0.44, 0.9], ['haartje', 0.34, -1.55, 1], ['meeeter', 0.13, -0.28, 0.9], ['puistje', -0.72, -0.72, 0.9], ['bult', 0.76, -0.88, 0.9]],
+  // calm, dry skin; the collar of his uniform rubs under his jaw
+  kwame: [['haartje', 0.36, -1.52, 1], ['meeeter', -0.10, -0.38, 1], ['meeeter', 0.11, -0.40, 1.1], ['haartje', -0.34, -1.56, 1.1], ['meeeter', 0.01, -0.26, 0.9], ['puistje', 0.72, -0.74, 0.9], ['haartje', 0.10, -1.60, 0.9], ['bult', -0.74, -0.90, 0.9]],
+  // wind and rain for twenty-five years: little pearls, and red on the cheeks
+  sven: [['gerst', -0.66, -0.36, 1], ['meeeter', 0.10, -0.38, 1.1], ['meeeter', -0.09, -0.40, 1], ['puistje', 0.72, -0.72, 1], ['gerst', 0.65, -0.35, 1], ['meeeter', 0.02, -0.26, 1], ['gerst', 0.73, -0.41, 0.9], ['puistje', -0.70, -0.78, 0.9], ['haartje', 0.32, -1.54, 1]],
+  // twenty-four, sweets and too little sleep before a deadline
+  hiro: [['puistje', -0.22, 0.58, 1], ['meeeter', 0.09, -0.38, 1], ['meeeter', -0.08, -0.40, 1], ['puistje', 0.72, -0.76, 1], ['meeeter', 0.0, -0.26, 0.9], ['puistje', -0.70, -0.70, 1], ['gerst', 0.66, -0.36, 0.9], ['puistje', 0.18, -1.50, 0.9], ['bult', -0.76, -0.92, 1]],
   // mature, calm skin: little pearls under her eyes, hardly anything red
   ingrid: [['gerst', -0.66, -0.36, 1], ['gerst', 0.64, -0.35, 1], ['gerst', 0.72, -0.40, 0.9], ['meeeter', -0.09, -0.36, 1], ['meeeter', 0.09, -0.38, 1], ['gerst', -0.74, -0.41, 0.9], ['puistje', 0.68, -0.76, 0.8]],
   zola: [['meeeter', 0.11, -0.37, 1], ['meeeter', -0.09, -0.40, 1.1], ['meeeter', 0.01, -0.26, 0.9], ['puistje', -0.72, -0.74, 0.9], ['gerst', 0.66, -0.36, 1], ['haartje', 0.32, -1.52, 1], ['bult', 0.74, -0.88, 0.9]],

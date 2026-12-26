@@ -145,7 +145,7 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
     if (wish !== glow.name) glow.to(wish, 1.4); const relit = glow.update(dt); if (relit) lights.key.shadow.needsUpdate = true;
     // over her shoulder the lens is set on her reflection: her real hair goes out of focus as the camera comes close to it
     focus = damp(focus, rig.stop === 'mirror' ? smooth(0.95, 0.62, Math.hypot(camera.position.x - HEAD.x, camera.position.z - HEAD.z)) : 0, 0.2, dt); pipe.near = rig.stop === 'mirror' ? Math.max(focus, 0.001) : focus < 0.01 ? 0 : focus; pipe.setSize(size.x, size.y);
-    effects.update(dt, size.y); sunPatch(); scene.updateMatrixWorld(); C.hold?.update(); updateVeil(scene); watch(dt); if (relit) motion.calm = motion.still = motion.fixed = false; for (const d of C.deform) d.update(); C.layers?.update(dt);
+    effects.update(dt, size.y); sunPatch(); scene.updateMatrixWorld(); C.hold?.update(); updateVeil(scene); watch(dt); if (relit) motion.calm = motion.still = motion.fixed = false; for (const d of C.deform) d.update(); C.layers?.update(dt); C.makeup?.update(dt);
     if (frame % 3 === 0) timer.begin('total');                                    // one frame in three as a whole, the others per part
     drawScene(camera, pipe, size.x, size.y); api.onBeforePost?.();
     timer.begin('post'); pipe.finish(camera, null, time, motion.fixed && frame > 4 && frame % (motion.calm ? 4 : 2) !== 0); timer.end('post'); timer.end('total');

@@ -29,9 +29,11 @@ export default {
       wimpers: [['kleur:bruin', 'Bruin, zwart is te hard bij mij'], ['alleenlift', 'Alleen een lift, ik wrijf in mijn ogen'], ['stijl:natuurlijk', 'Heel natuurlijk, niemand mag het merken'], ['lengte:9', 'Negen millimeter, niet meer']],
       nagels: [['kort', 'Kort, ik typ de hele nacht'], ['kleur:nacht', 'Zo blauw als de lucht om drie uur'], ['kunst:glitter', 'Een beetje glitter. Sterren dus.'], ['kunst:steentje', 'Een klein steentje, mijn poolster']],
       haar: [['pijnloos', 'Zonder au, achterin zit een nest'], ['droog', 'Helemaal droog, het vriest op het dak'], ['geenlak', 'Geen lak, dat ruikt naar scheikunde'], ['schouders', 'Wel onder mijn schouders blijven'], ['kleurvrij', 'Mijn rood blijft mijn rood'], ['olie', 'Iets waardoor het glanst']],
+      makeup: [['glitter', 'Glitter, een halve melkweg graag'], ['steentjes', 'Steentjes, mijn eigen sterrenbeeld'], ['oogkleur:blauw', 'Nachtblauw op mijn ogen'], ['look:ijs', 'IJskoningin. Op het dak is het toch al koud'], ['sproeten', 'Extra sproeten, dat zijn ook sterren']],
     },
     // what she says in the salon: hello, and what she wants of each treatment
     intake: {
+      makeup: 'Er is een feest op de sterrenwacht. Het thema is het heelal. Ik neem dat serieus.',
       hello: ['Hoi, Noor! Sorry dat ik zo ren, de brug stond open.', 'Hé, ik ben Noor. Ik heb vannacht drie uur geslapen, dus wees lief.'],
       huid: 'Eerst mijn huid, alsjeblieft. Drie weken tentamens, en je kunt ze op mijn voorhoofd tellen.',
       wenkbrauwen: 'Mijn wenkbrauwen zijn zo licht dat niemand ze ziet. Kun jij ze tevoorschijn halen?',

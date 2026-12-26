@@ -8,6 +8,7 @@ import { EyeSystem, lidShader } from './eyes.js';
 import { Living, EYES } from './living.js';
 import { Deformer, Hold } from './deform.js';
 import { SkinLayers } from './layers.js';
+import { MakeUp } from './makeup.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const HIP = new THREE.Vector3(0, 0.60, -0.06);   // the point she sways about, in the seat
@@ -127,6 +128,8 @@ export async function loadClient({ renderer, scene, parent, urls, lights, onProg
   const inner = { deform, hold, api, ctx, living, skin, eyes, parts, bones, meshes, root, real: !!glb && urls.indexOf(urls[0]) === 0, missing: glb ? missing : ['client.glb'], names: [...table.keys()], headRest, skinMesh };
   // paint, spots and dents on her skin (layers.js): made the first time somebody asks for it
   const face = skin?.deform; Object.defineProperty(api, 'skin', { enumerable: true, get: () => face ? inner.layers ??= new SkinLayers({ renderer, skin, deform: face, mesh: skinMesh, eyes: { mid, gap }, headMatrix }) : null });
+  // make-up (makeup.js): the same, only when somebody asks
+  api.makeup = async () => { if (face && !inner.makeup) { inner.makeup = new MakeUp({ renderer, skin, deform: face, mesh: skinMesh, eyes: { mid, gap }, headMatrix, brows: meshes(parts.brows)[0], lashes: meshes(parts.lashes)[0] }); inner.makeup.onGone = () => { inner.makeup = null; }; } return inner.makeup || null; };
   if (pictures) { const w = wake(renderer, pictures); if (later) later.push(w); else await w; } api.update(1e-4); return inner;
 }
 

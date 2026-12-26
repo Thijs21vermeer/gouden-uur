@@ -3,7 +3,8 @@
 //   ?klant=alle     the appointment book with everybody in it, borrowed bodies included
 import ready from './ready.js';
 
-export const ALL = ['fenna', 'yasmin', 'amara', 'noor', 'elif', 'zola', 'meilin', 'daan', 'ingrid', 'priya', 'sofia', 'lotte'];
+// four a day (salon/agenda.js), in this order, with a man on every day
+export const ALL = ['fenna', 'yasmin', 'omar', 'amara', 'noor', 'daan', 'elif', 'zola', 'meilin', 'kwame', 'ingrid', 'sven', 'priya', 'hiro', 'sofia', 'lotte'];
 const ROOT = new URL('../../', import.meta.url), url = f => new URL(f, ROOT).href;
 
 async function read(id) { try { const c = (await import(`./${id}.js`)).default; return { ...c, urls: Object.fromEntries(Object.entries(c.files).map(([k, f]) => [k, url(f)])) }; } catch (e) { console.warn(`client ${id}: her data file could not be read`, e); return null; } }

@@ -1,9 +1,9 @@
 // Prices, costs and the things to buy. Numbers only; the words are in woorden.nl.js.
-export const PRIJS = { haar: 38, fade: 28, kleur: 85, huid: 65, wenkbrauwen: 24, wimpers: 75, nagels: 42, blad: 95, lip: 9 };
-export const DUUR = { haar: 45, huid: 60, wenkbrauwen: 20, wimpers: 60, nagels: 45 };   // minutes
+export const PRIJS = { haar: 38, fade: 28, kleur: 85, huid: 65, wenkbrauwen: 24, wimpers: 75, nagels: 42, makeup: 55, blad: 95, lip: 9 };
+export const DUUR = { haar: 45, huid: 60, wenkbrauwen: 20, wimpers: 60, nagels: 45, makeup: 45 };   // minutes
 export const KLUSTIJD = 5;
-export const SOORTEN = ['huid', 'wenkbrauwen', 'wimpers', 'nagels', 'haar'];             // the order of a visit
-export const STUKPRIJS = { huid: 7, wenkbrauwen: 3, wimpers: 9, nagels: 4, haar: 5 };   // supplies for one treatment
+export const SOORTEN = ['huid', 'wenkbrauwen', 'wimpers', 'nagels', 'haar', 'makeup'];   // the order of a visit
+export const STUKPRIJS = { huid: 7, wenkbrauwen: 3, wimpers: 9, nagels: 4, haar: 5, makeup: 6 };   // supplies for one treatment
 export const BEGIN = { geld: 60, voorraad: 10, vak: 40 };
 export const HUUR = [320, 520, 760];                                                    // per week, by rank
 // rang: the lowest rank at which it can be bought

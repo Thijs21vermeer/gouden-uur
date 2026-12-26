@@ -29,8 +29,10 @@ export default {
       wimpers: [['stijl:open', 'Meer raam: een open oog'], ['lengte:10', 'Tien millimeter, ik heb het gemeten'], ['soort:enkel', 'Eén voor één, dan blijft het licht'], ['kleur:zwart', 'Zwart, niets anders'], ['stijl:kat', 'Een scherpe punt aan de buitenkant']],
       nagels: [['vorm:vierkant', 'Vierkant, met rechte hoeken'], ['kleur:nude', 'De kleur van zandsteen'], ['kleur:salie', 'Saliegroen, van mijn nieuwe voordeur'], ['geenkunst', 'Geen versiering, alleen de vorm'], ['glans', 'Afgelakt, met glans']],
       haar: [['steil', 'Zo steil als het kan'], ['geenlak', 'Geen lak, dat plakt aan mijn kraag'], ['gewassen', 'Eerst wassen, dan pas meten'], ['kleurvrij', 'De kleur blijft zoals hij is']],
+      makeup: [['vleugel', 'Een vleugel, met een strakke lijn'], ['gelijk', 'Symmetrisch. Ik zie een halve millimeter'], ['lipkleur:nude', 'Lippen in de kleur van klei'], ['contour', 'Licht en schaduw, zoals op een gevel'], ['geenglitter', 'Geen glitter, alleen lijnen']],
     },
     intake: {
+      makeup: 'Mijn gebouw gaat open. Het gebouw is klaar, nu ik nog.',
       hello: ['Dag, Mei-Lin. Ik ben vier minuten te vroeg, dat doe ik altijd.', 'Goedemiddag. Mei-Lin. Wie heeft deze ramen getekend? Prachtig.'],
       huid: 'Mijn huid is rustig. Ik wil hem graag zo houden.',
       wenkbrauwen: 'Mijn wenkbrauwen lopen aan het eind naar beneden. Dat klopt niet met de rest.',

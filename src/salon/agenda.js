@@ -2,19 +2,20 @@
 import READY from './ready.js';
 
 const line = d => `<path d="${d}"/>`, fill = d => `<path d="${d}" class="f"/>`;
-export const ORDER = ['huid', 'wenkbrauwen', 'wimpers', 'nagels', 'haar'];
+export const ORDER = ['huid', 'wenkbrauwen', 'wimpers', 'nagels', 'haar', 'makeup'];
 export const KINDS = {
   huid: { icon: fill('M16 4c6 0 9 4 9 10 0 7-4 14-9 14S7 21 7 14C7 8 10 4 16 4z') + line('M16 4c6 0 9 4 9 10 0 7-4 14-9 14S7 21 7 14C7 8 10 4 16 4zM11.500 14.500c1 1 2.500 1 3.500 0M17 14.500c1 1 2.500 1 3.500 0M13 21.500c2 1.300 4 1.300 6 0M7.500 11c4 0 7-1.500 8.500-4 1.500 2.500 4.500 4 8.500 4'), skin: true },
   wenkbrauwen: { icon: fill('M4 15C8 8 17 6 28 12c-9-2-17-1-22 5z') + line('M4 15C8 8 17 6 28 12c-9-2-17-1-22 5zM8 12l1.800-3.500M12 10l1.300-3.200M16.500 9l.900-3.200M21 9.500l.500-3M7 23c5-4 13-4 18 0') },
   wimpers: { icon: fill('M4 13c6 7 18 7 24 0-6 4-18 4-24 0z') + line('M4 13c6 7 18 7 24 0M6.500 15.500L3.500 20M11 18l-1.800 5M16 18.800V24.500M21 18l1.800 5M25.500 15.500l3 4.500') },
   nagels: { icon: fill('M11.500 15V9c0-3 2-5 4.500-5s4.500 2 4.500 5v6c-2.500-1.300-6.500-1.300-9 0z') + line('M11.500 15V9c0-3 2-5 4.500-5s4.500 2 4.500 5v6c-2.500-1.300-6.500-1.300-9 0zM9 29V13.500c0-1.500 1-2.500 2.500-2.500M23 29V13.500c0-1.500-1-2.500-2.500-2.500M12.500 24c2-1.200 5-1.200 7 0'), apart: true },
   haar: { icon: 'schaar', own: true },
+  makeup: { icon: fill('M8.500 16h7v11.500h-7zM22 4.500c3.500 2.500 4.500 6 2.500 9.500h-5C17.500 10.500 18.500 7 22 4.500z') + line('M8.500 16h7v11.500h-7zM9.500 16v-4h5v4M9.800 12V7.500l4.400-3V12M8.500 19.500h7M22 4.500c3.500 2.500 4.500 6 2.500 9.500h-5C17.500 10.500 18.500 7 22 4.500zM19.500 14h5l-.500 4h-4zM20.500 18l.500 9.500h2l.500-9.500'), skin: true },
   proef: { icon: line('M7 7h18v18H7z'), file: '../../test/salon/proef.js' }
 };
 // The place a treatment is photographed from, before and after, when it does not say so itself (`photo` in its default export).
-export const PHOTO = { huid: { at: 'face', az: 10, el: 3, dist: 0.40, fov: 26 }, wenkbrauwen: { at: 'brows', down: 0.036, az: 0, el: 4, dist: 0.235, fov: 26 }, wimpers: { at: 'eyes', az: 0, el: 2, dist: 0.20, fov: 26 }, proef: { at: 'face', az: 0, el: 2, dist: 0.40, fov: 26 } };
+export const PHOTO = { huid: { at: 'face', az: 10, el: 3, dist: 0.40, fov: 26 }, wenkbrauwen: { at: 'brows', down: 0.036, az: 0, el: 4, dist: 0.235, fov: 26 }, wimpers: { at: 'eyes', az: 0, el: 2, dist: 0.20, fov: 26 }, makeup: { at: 'face', az: 0, el: 2, dist: 0.42, fov: 26 }, proef: { at: 'face', az: 0, el: 2, dist: 0.40, fov: 26 } };
 // What they come for (BEAUTY.md, section 7). A client file may say it itself with `treatments: ['huid', 'haar']`; that goes first.
-const COMES = { fenna: ['huid', 'haar'], yasmin: ['wenkbrauwen', 'haar'], amara: ['nagels', 'haar'], noor: ['huid', 'haar'], meilin: ['wimpers', 'nagels'], daan: ['huid', 'wenkbrauwen'], elif: ['wenkbrauwen', 'haar'], ingrid: ['huid', 'haar'], priya: ['wimpers', 'nagels'], sofia: ['wimpers', 'haar'], zola: ['huid', 'nagels'], lotte: ['huid', 'nagels'] };
+const COMES = { fenna: ['huid', 'haar'], yasmin: ['wenkbrauwen', 'haar', 'makeup'], amara: ['nagels', 'haar', 'makeup'], noor: ['huid', 'haar'], meilin: ['wimpers', 'nagels'], daan: ['huid', 'wenkbrauwen'], elif: ['wenkbrauwen', 'haar'], ingrid: ['huid', 'haar'], priya: ['wimpers', 'nagels'], sofia: ['wimpers', 'haar'], zola: ['huid', 'nagels'], lotte: ['huid', 'nagels'] };
 
 /**
  * The treatments that can be done today: those in ready.js whose folder is there.

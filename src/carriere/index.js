@@ -1,7 +1,7 @@
 // The rules of the career. Pure: no DOM, no clock, no Math.random. Everything that is kept is plain JSON in `staat` (form 1).
 import { toeval, kies } from './toeval.js';
 import { PRIJS, DUUR, KLUSTIJD, SOORTEN, STUKPRIJS, BEGIN, HUUR, SPULLEN, meer, prijs } from './geld.js';
-import { DAGEN, OPEN, WEEKDAGEN, DREMPEL, kringVan, maakDag, bekend } from './dagen.js';
+import { DAGEN, OPEN, WEEKDAGEN, DREMPEL, MANNEN, kringVan, maakDag, bekend } from './dagen.js';
 import { GEWICHT, groei, maakDoelen, maakDagdoel, stand } from './doelen.js';
 import W, { vul, klantWoorden } from './woorden.nl.js';
 
@@ -13,13 +13,20 @@ const nul = () => ({ omzet: 0, fooi: 0, bediend: 0, blij: 0, vijf: 0, wensen: 0,
 const kopie = x => JSON.parse(JSON.stringify(x));
 const klem = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
+/** A career from before a treatment existed: she starts it with the steady hand she has by now and one full box, and an objective that counts the growth does not jump by it. */
+function bijgewerkt(s) {
+  const oud = Object.keys(s.vak), gem = oud.reduce((a, k) => a + s.vak[k], 0) / Math.max(1, oud.length);
+  for (const k of SOORTEN) { if (s.vak[k] == null) { s.vak[k] = Math.max(BEGIN.vak, Math.floor(gem) - 5); for (const d of s.doelen || []) if (d.variant === 'groei') d.begin += s.vak[k]; } s.voorraad[k] ??= BEGIN.voorraad; }
+  return s;
+}
+
 export class Carriere {
   constructor(staat, { shelf = null, list = null, kinds = null } = {}) {
     this.staat = staat; this.shelf = shelf; this.wie = {}; this.kring = kringVan(list, kinds); this.open = SOORTEN.filter(k => !kinds?.length || kinds.includes(k));
   }
   static async laden(shelf, opties = {}) {
     const s = await shelf.part('_zaak', 'carriere');
-    return s?.form === 1 ? new Carriere(s, { ...opties, shelf }) : null;
+    return s?.form === 1 ? new Carriere(bijgewerkt(s), { ...opties, shelf }) : null;
   }
   /** list: the clients that exist (default all twelve); kinds: the treatments that are open. */
   static nieuw({ naam, seed, list, kinds, shelf }) {
@@ -48,7 +55,7 @@ export class Carriere {
   get bekend() { return bekend(this.staat, this.gemiddeld, this.kring); }
   get thema() { return W.themas[(this.staat.seizoen - 1) % 4]; }
   get rangnaam() { return W.rangen[this.staat.rang]; }
-  prijsVan(kind, wie) { return prijs(kind === 'haar' && wie === 'daan' ? 'fade' : kind, this.staat.vak[kind], this.staat.spullen); }
+  prijsVan(kind, wie) { return prijs(kind === 'haar' && MANNEN.includes(wie) ? 'fade' : kind, this.staat.vak[kind], this.staat.spullen); }
   dag() {
     const s = this.staat, v = s.vandaag;
     return { nr: s.dag, seizoen: s.seizoen, weekdag: WEEKDAGEN[(s.dag - 1) % 4], klok: v.klok, klanten: v.klanten.map(k => ({ id: k.id, tijd: k.tijd, kinds: [...k.kinds], status: k.status, groet: k.groet })) };
@@ -102,7 +109,7 @@ export class Carriere {
     if (!werk.length) bon = { regels: [], fooi: 0, totaal: 0, sterren: null, zin: kies(W.later, r('z')), groei: [] };
     else {
       const regels = werk.flatMap(([kind, w]) => {
-        const soort = w.kleur ? 'kleur' : kind === 'haar' && id === 'daan' ? 'fade' : kind;
+        const soort = w.kleur ? 'kleur' : kind === 'haar' && MANNEN.includes(id) ? 'fade' : kind;
         return [[W.bon.regel[soort], prijs(soort, w.was, s.spullen)], ...(w.extra || []).map(([x, vroeg]) => [W.bon.regel[x] + (vroeg ? '' : W.bon.cadeau), vroeg ? prijs(x, w.was, s.spullen) : 0])];
       });
       const som = regels.reduce((a, x) => a + x[1], 0), met = werk.map(([, w]) => w).filter(w => w.van);

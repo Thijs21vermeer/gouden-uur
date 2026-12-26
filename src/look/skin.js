@@ -32,7 +32,7 @@ void main(){ vec4 info=texelFetch(tInfo,ivec2(gl_FragCoord.xy*vec2(textureSize(t
   o=s/max(w,1e-4); }`;
 
 /** Shader text shared by the skin seen by a camera and the skin drawn in texture space. */
-function patchSkin(shader, U, uvPass, deform, layers, fine) {
+function patchSkin(shader, U, uvPass, deform, layers, fine, makeup) {
   Object.assign(shader.uniforms, U); if (fine) deform.patchFine(shader); else if (deform) deform.patch(shader); else lidShader(shader);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', `varying vec2 vSkinUv; varying vec3 vRest; varying vec3 vRestN; uniform vec4 uReg;
@@ -200,6 +200,7 @@ ${RELIEF_NORMAL}
 	}
 	//@FINISH
 	if ( uDebug > 0.5 ) { totalDiffuse = uDebug < 1.5 ? spread : uDebug < 2.5 ? vec3( skinAo ) : uDebug < 3.5 ? vec3( skinThin ) : uDebug < 4.5 ? vec3( lips ) : uDebug < 5.5 ? vec3( lookSh[ 0 ] ) : skinAlb; }`);
+  if (makeup && !uvPass) makeup.patch(shader);   // first, so that it comes after what the layers put in the same places
   if (layers) layers.patch(shader, { uvPass, fine });
   if (!uvPass) veil(shader, SHADED, 'uVeilSkin');
   if (!uvPass) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `if ( uDebug > 8.5 ) gl_FragColor = vec4( notFinite( normal ) ? 1.0 : 0.0, notFinite( sharp ) ? 1.0 : 0.0, notFinite( totalSpecular ) ? 1.0 : 0.0, 1.0 ) * 0.5; if ( uDebug > 9.5 ) gl_FragColor = vec4( notFinite( radiance ) ? 0.5 : 0.0, notFinite( spread ) ? 0.5 : 0.0, notFinite( through ) || notFinite( skinAlb ) ? 0.5 : 0.0, 1.0 );`);
@@ -242,7 +243,7 @@ export class SkinSystem {
       if (src.normalScale) m.normalScale.copy(src.normalScale);
       if (!m.map) { m.map = white; m.color.setRGB(0.62, 0.40, 0.29); }
       if (uvPass) { m.defines = { ...m.defines, LOOK_UVPASS: 1, LOOK_SHADOW_TAPS: AANRAAK ? 8 : 16 }; m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; }
-      m.onBeforeCompile = s => patchSkin(s, this.U, uvPass, this.deform, this.layers, fine); m.customProgramCacheKey = () => 'look-skin' + uvPass + fine + !!this.layers;
+      m.onBeforeCompile = s => patchSkin(s, this.U, uvPass, this.deform, this.layers, fine, this.makeup); m.customProgramCacheKey = () => 'look-skin' + uvPass + fine + !!this.layers + (this.makeup && !uvPass ? 'mak' : '');
       if (fine) this.dress(m, uvPass); return m;
     }; this.make = make;
     this.material = make(false); this.uvMaterial = make(true); this.source = src;
@@ -261,6 +262,8 @@ export class SkinSystem {
   /** From now on her skin can carry layers and spots (layers.js). */
   dress(m, uvPass) { m.defines = { ...m.defines, LOOK_LAYERS: 1 }; if (!uvPass) { m.clearcoat = 1; m.clearcoatRoughness = 0.1; } m.needsUpdate = true; }
   useLayers(layers) { this.layers = layers; this.dress(this.material, false); this.dress(this.uvMaterial, true); this.fineMaterial = this.make(false, true); this.fineUv = this.make(true, true); }
+  /** Make-up (makeup.js) on her skin, or null to take it out of the shader again. */
+  useMakeup(m) { this.makeup = m; for (const x of [this.material, this.fineMaterial]) if (x) { if (!this.layers) { x.clearcoat = m ? 1 : 0; x.clearcoatRoughness = 0.1; } x.needsUpdate = true; } }
   /** The finer mesh of her face, drawn beside the rest of her skin and a second time in texture space. */
   useFine(layers, geometry) {
     if (!this.fineMesh) {

@@ -12,7 +12,7 @@ const cuts = {
 
 const OLD = ['rond', 'kort', 'kleur', 'verras'];
 export default {
-  id: 'daan', name: 'Daan', full: 'Daan Bakker', age: 33, job: 'kok', time: '16.00', trait: 'nuchter', treatments: ['huid', 'wenkbrauwen'], hij: true,   // hij: the shared sentences say 'zijn' and 'hem' (salon/hij.js)
+  id: 'daan', name: 'Daan', full: 'Daan Bakker', age: 33, job: 'kok', time: '16.00', trait: 'nuchter', treatments: ['huid', 'wenkbrauwen', 'makeup'], hij: true,   // hij: the shared sentences say 'zijn' and 'hem' (salon/hij.js)
   files: { client: 'assets/clients/daan/client.glb', scalp: 'assets/clients/daan/scalp.glb', colliders: 'assets/clients/daan/colliders.json', fields: 'assets/clients/daan/body-fields.bin' },
   look: { skin: '#e8c0a4', hair: '#4a3020', shape: 'short', top: '#33404a' }, cape: null,
   hair: { type: 'straight', length: .11, man: { top: .1, side: .056, nape: .088 }, thickness: .7, colour: 'brown' }, knots: 1,
@@ -39,8 +39,10 @@ export default {
       wimpers: [['geenmascara', 'Geen mascara. Echt niet.'], ['alleenlift', 'Hooguit een beetje omhoog, verder niks'], ['kleur:bruin', 'Als het kleur moet, dan bruin']],
       nagels: [['kort', 'Heel kort, dat moet van de keuringsdienst'], ['geenkunst', 'Niks erop, dat valt in de soep'], ['riem', 'De velletjes netjes, die zijn stuk']],
       haar: [['gewassen', 'Eerst wassen, het ruikt naar friet'], ['kleurvrij', 'Gewoon bruin houden'], ['geenlak', 'Geen spul dat plakt'], ['droog', 'Droog, ik moet straks de vriescel in'], ['fade', 'Van kaal netjes overlopend, geen streep'], ['wax', 'Wax erin, dan blijft het onder de muts']],
+      makeup: [['mat', 'Mat graag, onder die lampen glim ik als een eend'], ['kringen', 'De kringen weg, ik slaap in juni weer'], ['naturel', 'Niemand mag zien dat er iets op zit'], ['dier', 'Een tijger, voor het feestje van mijn nichtje'], ['geenlip', 'Van mijn lippen blijf je af, chef']],
     },
     intake: {
+      makeup: 'Ik moet op tv met mijn prei. Ze zeggen dat ik glim. En daarna is er nog een kinderfeestje.',
       hello: ['Hoi. Daan. Mijn zus heeft dit voor me geboekt, dus eh, hier ben ik.', 'Dag, Daan. Ik ruik naar ui. Sorry, dat gaat er niet uit.'],
       huid: 'Mijn neus hangt al vijftien jaar boven een frituurpan. Kijk zelf maar.',
       wenkbrauwen: 'Mijn wenkbrauwen groeien naar elkaar toe. Volgens mijn zus mag dat niet.',

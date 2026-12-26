@@ -33,7 +33,7 @@ export const ready = renderer => { if (SMALL) try { first(renderer); } catch { /
 export async function loadPacked(url, onProgress, { keep = false } = {}) {
   const L = new GLTFLoader(); L.register(parser => {
     parser.loadImageSource = function (i, loader) {
-      if (this.sourceCache[i]) return this.sourceCache[i].then(t => t.clone()); const d = this.json.images[i]; if (d.bufferView === undefined) return Object.getPrototypeOf(this).loadImageSource.call(this, i, loader);
+      if (this.sourceCache[i]) return this.sourceCache[i].then(t => { const c = t.clone(); if (!t.source.data) c.version = 0; return c; });   /* a copy asks to be brought over at once, and there is nothing yet: one warning per picture until it wakes */ const d = this.json.images[i]; if (d.bufferView === undefined) return Object.getPrototypeOf(this).loadImageSource.call(this, i, loader);
       return (this.sourceCache[i] = this.getDependency('bufferView', d.bufferView).then(b => { const t = new THREE.Texture(); t.userData.mimeType = d.mimeType; book.set(t.source, { blob: new Blob([b], { type: d.mimeType }), state: 'packed', keep }); return t; }));
     }; return { name: 'look_packed' };
   });

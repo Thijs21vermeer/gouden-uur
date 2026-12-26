@@ -4,12 +4,13 @@ import { DUUR, SOORTEN, meer } from './geld.js';
 
 // id: what they can ask for (mirrors src/clients and COMES in salon/agenda.js; Daan also comes for his fade)
 export const KLANTEN = {
-  fenna: ['huid', 'haar'], yasmin: ['wenkbrauwen', 'haar'], noor: ['huid', 'haar'], meilin: ['wimpers', 'nagels'],
-  elif: ['wenkbrauwen', 'haar'], ingrid: ['huid', 'haar'], lotte: ['huid', 'nagels'], amara: ['nagels', 'haar'],
-  priya: ['wimpers', 'nagels'], daan: ['huid', 'wenkbrauwen', 'haar'], sofia: ['wimpers', 'haar'], zola: ['huid', 'nagels'],
+  fenna: ['huid', 'haar', 'makeup'], yasmin: ['wenkbrauwen', 'haar', 'makeup'], noor: ['huid', 'haar', 'makeup'], meilin: ['wimpers', 'nagels'],
+  elif: ['wenkbrauwen', 'haar'], ingrid: ['huid', 'haar'], lotte: ['huid', 'nagels', 'makeup'], amara: ['nagels', 'haar', 'makeup'],
+  priya: ['wimpers', 'nagels', 'makeup'], daan: ['huid', 'wenkbrauwen', 'haar', 'makeup'], omar: ['wenkbrauwen', 'haar', 'makeup', 'huid'], kwame: ['huid', 'haar', 'nagels', 'makeup'], sven: ['huid', 'nagels', 'haar', 'makeup'], hiro: ['haar', 'wimpers', 'nagels', 'makeup'], sofia: ['wimpers', 'haar', 'makeup'], zola: ['huid', 'nagels', 'makeup'],
 };
-// the last three hear of the salon when the craft is good enough
-export const DREMPEL = { daan: 43, sofia: 46, zola: 50 };
+export const MANNEN = ['daan', 'omar', 'kwame', 'sven', 'hiro'];   // they come to the barber's chair: a haircut is a fade on the bill
+// these hear of the salon when the craft is good enough; Omar may come on the first day
+export const DREMPEL = { daan: 43, kwame: 44, sofia: 46, sven: 46, hiro: 48, zola: 50 };
 export const WEEKDAGEN = ['dinsdag', 'woensdag', 'vrijdag', 'zaterdag'];
 export const DAGEN = 8, OPEN = 600;   // 10:00
 

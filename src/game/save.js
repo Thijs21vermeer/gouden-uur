@@ -22,11 +22,13 @@ export function unpack(o) { if (o == null || typeof o !== 'object' || ArrayBuffe
 // is this hair made with the same numbers as the hair that is on her head now? (another version of the game or another quality: no)
 export function fits(a, b) { if (!a || !b) return false; for (const k of ['sim', 'str', 'pig']) for (const n in b[k] || {}) if (ArrayBuffer.isView(b[k][n]) && a[k]?.[n]?.length !== b[k][n].length) return false; return true; }
 
-const made = new WeakMap();   // the pictures stay the same: made into a file once, so that the last save before the page closes need not wait for it
-const ready = p => (p instanceof Blob ? p : (p && made.get(p)) || null);
-const blob = async q => { try { const p = await q; if (!p) return null; if (p instanceof Blob) return p; if (!made.has(p)) made.set(p, await file(p)); if (q !== p) made.set(q, made.get(p)); return made.get(p); } catch { return null; } };
+// The pictures are kept as plain bytes, { type, bytes }: some browsers (a private window of Safari) cannot keep a file, and after that one fault their whole storage stands still.
+const made = new WeakMap();   // the pictures stay the same: made into bytes once, so that the last save before the page closes need not wait for it
+const flat = async f => (f ? { type: f.type || 'image/jpeg', bytes: await f.arrayBuffer() } : null);
+const ready = p => (p?.bytes ? p : (p && typeof p === 'object' && made.get(p)) || null);
+const blob = async q => { try { const p = await q; if (!p) return null; if (p.bytes) return p; if (!made.has(p)) made.set(p, await flat(p instanceof Blob ? p : await file(p))); if (q !== p) made.set(q, made.get(p)); return made.get(p); } catch { return null; } };
 const file = async p => { let c = p; if (!(p instanceof HTMLCanvasElement)) { c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.getContext('2d').drawImage(p, 0, 0); } return await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); };
-export async function picture(b) { if (!b) return null; try { const i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); if (b instanceof Blob) made.set(c, b); return c; } catch { return null; } }
+export async function picture(b) { if (!b) return null; try { const k = b instanceof Blob ? await flat(b) : b.bytes ? b : null, i = await createImageBitmap(k ? new Blob([k.bytes], { type: k.type }) : b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); if (k) made.set(c, k); return c; } catch { return null; } }   // older saves have files
 
 // One save at a time; a newer one that comes in meanwhile follows as soon as the first is through, or after SLOW when that takes long. Transactions wait for each other inside the browser, so the order stays right.
 // What has changed is always counted from the last save that is certainly written: one that got lost or was overtaken leaves no gap.
@@ -40,7 +42,7 @@ export const keep = {
     try {
       await within((async () => {
         const s = await store('readonly'), [rows, book, sits] = await Promise.all([ask(s.getAll(IDBKeyRange.bound(OLD, OLD + '~'))), ask(s.getAll(IDBKeyRange.bound(BOOK(''), BOOK('~')))), ask(s.getAll(IDBKeyRange.bound(SIT(''), SIT('~'))))]);
-        for (const d of rows) { if (!d?.id || ![1, 2, FORM].includes(d.form)) continue; if (d.form !== FORM) this.old = d.id; if (!(out.chairs[d.id]?.when > (d.when || 0))) out.chairs[d.id] = { at: d.at, step: d.step, free: !!d.free, when: d.when || 0 }; }
+        for (const d of rows) { if (!d?.id || ![1, 2, FORM].includes(d.form)) continue; this.rows[d.id] = true; if (d.form !== FORM) this.old = d.id; if (!(out.chairs[d.id]?.when > (d.when || 0))) out.chairs[d.id] = { at: d.at, step: d.step, free: !!d.free, when: d.when || 0 }; }
         for (const b of book) out.book[b.id] = b; for (const d of sits) if (!this.sits[d.id]) this.sits[d.id] = d; this.sat = true;
       })(), 12000); kept.works = true;
     } catch (e) { said(e); }
@@ -48,11 +50,12 @@ export const keep = {
   },
   // ---- another shelf ----
   /** The career keeps its clients apart from the loose visits: the same rows in a storage of its own. Waits until everything is written; false when that does not end, then nothing has changed. */
-  async room(name = '') { const to = HOME + (name ? '-' + name : ''); if (to === DB) return true; await this.through(20000); if (this.owes) return false; try { box?.close(); } catch { /* it was closed already */ } box = null; DB = to; this.seq++; clearTimeout(this.again); Object.assign(this, { again: 0, at: null, was: null, id: null, next: null, tries: 0, old: undefined, sits: {}, parts: {}, sat: false, held: {}, mine: [], lastLook: 0 }); return true; },
+  async room(name = '') { const to = HOME + (name ? '-' + name : ''); if (to === DB) return true; await this.through(20000); if (this.owes) return false; try { box?.close(); } catch { /* it was closed already */ } box = null; DB = to; this.seq++; clearTimeout(this.again); Object.assign(this, { again: 0, at: null, was: null, id: null, next: null, tries: 0, old: undefined, rows: {}, sits: {}, parts: {}, sat: false, held: {}, mine: [], lastLook: 0 }); return true; },
   // ---- the other treatments of the same visit ----
   // Each has a small row of its own beside her hair, so that a stroke with the nail file does not write her hair again. `data`: plain data, typed arrays and ArrayBuffers; data.step is what the book shows.
   // sits: { id: { id, when, parts: { name: { step, when } } } }, parts: the data itself, for when the browser gives us no storage. Hair and parts go away together, in clear().
-  sits: {}, parts: {}, sat: false, parting: 0,
+  // What is not on the list is not asked for: the storage may be busy with the hair of the client before, and then every question waits seconds for its answer (she stood at the door for a minute).
+  rows: {}, sits: {}, parts: {}, sat: false, parting: 0,   // rows: { id: true }, whose hair is kept
   async putPart(id, name, data) {
     this.parting++; try {
       if (!this.sat && !kept.closed) await this.all(); const when = Date.now(), sit = this.sits[id] ||= { id, when: 0, parts: {} }; sit.parts[name] = { step: data?.step ?? null, when }; sit.when = when; (this.parts[id] ||= {})[name] = data; if (kept.closed) return false;
@@ -60,7 +63,7 @@ export const keep = {
     } catch (e) { said(e); return false; } finally { this.parting--; }
   },
   // what this treatment saved for this client, or null
-  async part(id, name) { const h = this.parts[id]?.[name]; if (h !== undefined) return structuredClone(h); if (kept.closed) return null; try { const d = await within((async () => ask((await store('readonly')).get(PART(id, name))))(), 12000); return d?.data ?? null; } catch (e) { said(e); return null; } },
+  async part(id, name) { const h = this.parts[id]?.[name]; if (h !== undefined) return structuredClone(h); if (kept.closed || (this.sat && !this.sits[id]?.parts?.[name])) return null; try { const d = await within((async () => ask((await store('readonly')).get(PART(id, name))))(), 12000); return d?.data ?? null; } catch (e) { said(e); return null; } },
   // ---- the lookbook: finished looks, kept as the salon gives them; n is their number ----
   mine: [],
   async addLook(o) { const n = Math.max(Date.now(), (this.lastLook || 0) + 1), row = { ...o, n }; this.lastLook = n; this.mine.push(row); if (kept.closed) return n; this.parting++; try { const s = await store('readwrite'); s.put(row, LOOK(n)); const end = done(s.transaction); s.transaction.commit?.(); await end; kept.works = true; } catch (e) { said(e); } finally { this.parting--; } return n; },
@@ -73,7 +76,7 @@ export const keep = {
   async through(ms = 4000) { const t = performance.now(); while (this.owes && performance.now() - t < ms) await wait(40); },
   // the appointment of this client that was not finished, or null
   async get(id) {
-    const h = this.held[id]; if (h) { for (const k of ['before', 'last']) try { h[k] = await h[k]; } catch { h[k] = null; } return h; }
+    const h = this.held[id]; if (h) { for (const k of ['before', 'last']) try { h[k] = await h[k]; } catch { h[k] = null; } return h; } if (this.sat && !this.rows[id]) return null;
     try {
       const d = await within((async () => {
         const s = await store('readonly'); let d = await ask(s.get(ROW(id))), own = d?.form === FORM; if (!own) { d = await ask(s.get(OLD)); if (d?.id !== id) return null; if (d.form === 1) return d; if (d.form !== 2) return null; }   // form 1: everything in one piece
@@ -83,7 +86,7 @@ export const keep = {
   },
   // `now` (the page is closing) does not wait for its turn or for a next frame. The transaction is closed by hand: a page that is gone can no longer answer.
   async put(d, now) {
-    if (kept.closed) return false; if (this.busy && !now) { this.next = d; return true; } this.next = null; clearTimeout(this.again); this.again = 0; if (this.id !== d.id) { this.id = d.id; this.at = this.was = null; } const me = ++this.seq, late = () => this.seq !== me; this.busy++; let free = false, ok = false;
+    if (kept.closed) return false; if (this.busy && !now) { this.next = d; return true; } this.next = null; clearTimeout(this.again); this.again = 0; if (this.id !== d.id) { this.id = d.id; this.at = this.was = null; } this.rows[d.id] = true; const me = ++this.seq, late = () => this.seq !== me; this.busy++; let free = false, ok = false;
     const pass = () => { if (free) return; free = true; this.busy--; const n = this.next; if (n && !this.busy) this.put(n); }, slow = setTimeout(pass, SLOW);
     try {
       const before = now ? ready(d.before) : await blob(d.before), last = now ? ready(d.last) : await blob(d.last), { rest, parts } = split(d.hair), from = this.at && this.at.size < FULL ? this.at : null, job = write(parts, from && this.was, this.lean);
@@ -100,5 +103,5 @@ export const keep = {
   // this client leaves the salon: her hair and all her treatments
   async clear(id) { delete this.sits[id]; delete this.parts[id]; await this.clearHair(id); if (kept.closed) return; try { const s = await store('readwrite'); s.delete(SIT(id)); s.delete(IDBKeyRange.bound(PART(id, ''), PART(id, '~'))); await done(s.transaction); } catch (e) { said(e); } },
   // only her hair: done, or once more from the start; the other clients stay where they are
-  async clearHair(id) { this.seq++; this.next = this.at = this.was = null; clearTimeout(this.again); this.again = 0; delete this.held[id]; if (kept.closed) return; try { const s = await store('readwrite'); s.delete(ROW(id)); s.delete(IDBKeyRange.bound([id], [id, []])); if (this.old === id) this.sweep(s); await done(s.transaction); } catch (e) { said(e); } },
+  async clearHair(id) { this.seq++; this.next = this.at = this.was = null; clearTimeout(this.again); this.again = 0; delete this.held[id]; delete this.rows[id]; if (kept.closed) return; try { const s = await store('readwrite'); s.delete(ROW(id)); s.delete(IDBKeyRange.bound([id], [id, []])); if (this.old === id) this.sweep(s); await done(s.transaction); } catch (e) { said(e); } },
 };

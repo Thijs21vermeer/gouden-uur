@@ -2,6 +2,7 @@
 import { SOORTEN, STUKPRIJS, SPULLEN, tijdTekst } from './index.js';
 import W, { vul, klantWoorden } from './woorden.nl.js';
 import { over } from '../salon/hij.js';
+import { MANNEN } from './dagen.js';
 import { savePrefs } from '../game/prefs.js';
 import { AANRAAK } from '../tel/telefoon.js';
 
@@ -41,7 +42,7 @@ const dagStand = d => (d.gehaald ? W.hud.dagAf : d.doel > 1 ? `${d.tekst} (${Mat
 export class Schermen {
   constructor({ root, carriere, list = [], shots = {}, sfx = () => {}, prefs = {} }) { Object.assign(this, { root, C: carriere, list, shots, sfx, prefs }); this.blad = null; this.kaart = null; this.los = []; stijl(); }
   naam(id) { return this.list.find(c => c.id === id)?.name || klantWoorden(id).naam; }
-  zin(id, s) { return over(s, this.list.find(c => c.id === id) || { hij: id === 'daan' }); }
+  zin(id, s) { return over(s, this.list.find(c => c.id === id) || { hij: MANNEN.includes(id) }); }
   geluid(n) { try { this.sfx(n); } catch { /* no sound */ } }
   get klasse() { return `${this.prefs.big ? ' cr-groot' : ''}${this.prefs.calm ? ' cr-stil' : ''}`; }
 

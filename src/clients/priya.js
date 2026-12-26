@@ -29,8 +29,10 @@ export default {
       wimpers: [['stijl:open', 'Wakkere ogen, ook na een nachtdienst'], ['lengte:11', 'Elf millimeter, tot net onder mijn bril'], ['kleur:bruin', 'Bruin, dat is zachter voor de kinderen'], ['soort:drie', 'Kleine waaiertjes'], ['alleenlift', 'Alleen een lift, dat is het makkelijkst']],
       nagels: [['kort', 'Kort, dat is verplicht bij ons'], ['kleur:oudroze', 'Oudroze, voor mijn vrije week'], ['kleur:aubergine', 'Aubergine, mijn lievelingskleur'], ['riem', 'De randjes verzorgen, die zijn zo droog'], ['kunst:frans', 'Een wit randje, heel netjes']],
       haar: [['knopen', 'Alle knopen eruit, ook onder de vlecht'], ['pijnloos', 'Pijnvrij, dat beloof ik zelf ook altijd'], ['schouders', 'Lang genoeg houden voor mijn vlecht'], ['olie', 'Olie, zoals mijn oma deed'], ['kleurvrij', 'Van de kleur blijven we af']],
+      makeup: [['kringen', 'Twee nachtdiensten wegwerken, graag'], ['eyeliner', 'Een lijntje, zoals mijn moeder het doet'], ['oogkleur:goud', 'Goud op mijn ogen, voor de bruiloft'], ['steentjes', 'Een paar steentjes, voor het feest'], ['lipkleur:roze', 'Diepe roze lippen, passend bij mijn sari']],
     },
     intake: {
+      makeup: 'Mijn nicht trouwt, drie dagen lang. Mijn diensten zijn geruild en mijn sari is gestreken.',
       hello: ['Hoi, ik ben Priya. Mijn telefoon staat uit. Dat is al een behandeling op zich.', 'Goedemiddag, Priya. Jij ziet er moe uit. Sorry, beroepsafwijking.'],
       huid: 'Mijn huid ziet alleen ziekenhuislampen. Geef hem iets lekkers.',
       wenkbrauwen: 'Mijn wenkbrauwen zijn het enige wat je ziet boven een mondkapje. Ze moeten dus kloppen.',

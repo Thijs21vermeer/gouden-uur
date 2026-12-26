@@ -3,7 +3,7 @@
 import yasmin from './yasmin.js';
 
 export default {
-  id: 'sofia', name: 'Sofia', full: 'Sofia Morales', age: 27, job: 'danseres', time: '16.00', trait: 'vol vuur', treatments: ['wimpers', 'haar'],
+  id: 'sofia', name: 'Sofia', full: 'Sofia Morales', age: 27, job: 'danseres', time: '16.00', trait: 'vol vuur', treatments: ['wimpers', 'haar', 'makeup'],
   files: { client: 'assets/clients/sofia/client.glb', scalp: 'assets/clients/sofia/scalp.glb', colliders: 'assets/clients/sofia/colliders.json', fields: 'assets/clients/sofia/body-fields.bin' },
   look: { skin: '#cf9a72', hair: '#2a1a14', shape: 'curly', top: '#b23a3a' }, cape: null,
   hair: { type: 'curly', length: .46, thickness: .85, colour: [.030, .0165, .0105] }, knots: 7, curls: true,
@@ -27,8 +27,10 @@ export default {
       wimpers: [['soort:vijf', 'Dikke waaiers, vijf tegelijk'], ['stijl:kat', 'Een kattenoog, gevaarlijk'], ['lengte:12', 'Twaalf millimeter, geen korter!'], ['vol', 'Vol, tot de laatste rij'], ['kleur:bordeaux', 'Bordeaux, als mijn jurk']],
       nagels: [['kleur:robijn', 'Rood. Is er iets anders?'], ['vorm:stiletto', 'Spits, als een hak'], ['kunst:steentje', 'Een steentje dat het licht vangt'], ['lang', 'Lang, voor als ik mijn handen draai']],
       haar: [['volume', 'Groot! Er mag veel lucht in'], ['olie', 'Glans, voor onder de lampen'], ['geenlak', 'Geen lak, ze moeten zwaaien'], ['kleurvrij', 'Mijn eigen donker, dat is van papa']],
+      makeup: [['lipkleur:rood', 'Rode lippen. Altijd'], ['vleugel', 'Een vleugel, zo scherp als mijn hakken'], ['nepwimpers', 'Wimpers tot aan de achterste rij'], ['vast', 'Het moet blijven zitten als ik zweet'], ['contour', 'Jukbeenderen. Laat ze zien!']],
     },
     intake: {
+      makeup: 'Vanavond dans ik. De lampen eten mijn gezicht op, dus geef me vuur!',
       hello: ['Hola! Sofia. Ik kom rechtstreeks uit de danszaal, dus ik gloei nog.', 'Dag! Sofia. Als ik met mijn voet tik, moet je me stoppen.'],
       huid: 'Onder de lampen smelt alles van mijn gezicht. Begin maar opnieuw, helemaal schoon.',
       wenkbrauwen: 'Ik dans met mijn wenkbrauwen. Echt! Ze moeten tot achterin de zaal te lezen zijn.',

@@ -25,7 +25,8 @@ const VIEWS = {
 // Her places (assets/beauty/README.md); the empties in stations.glb go before these numbers. rim: where the light from the window comes from there.
 const PLACES = {
   bed: { empty: 'bed_client', at: V(-0.405, 0.3625, -2.0), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(-55 * D, -90 * D, 0, 'YXZ')), rim: V(0.62, 0.52, -0.58), lids: 1, lying: true, sink: 0.016, wrap: true, limit: { az: 70, el: [-18, 62] } },   // from further round one would look under the blanket, or stand in the lamp
-  nageltafel: { empty: 'nail_client', at: V(1.55, 0, -0.74), turn: new THREE.Quaternion(), rim: V(0.72, 0.42, 0.10), lids: 0, wrap: true }
+  nageltafel: { empty: 'nail_client', at: V(1.55, 0, -0.74), turn: new THREE.Quaternion(), rim: V(0.72, 0.42, 0.10), lids: 0, wrap: true },
+  kaptafel: { empty: 'makeup_client', stoel: true, at: V(), turn: new THREE.Quaternion(), rim: V(0.72, 0.42, 0.10), lids: 0, wrap: true }   // make-up: her own chair at the mirror, turned to the player (stoel: put() takes the place of the chair)
 };
 // The headrest gives under her head, with the towel that lies over it: a hollow with her own shape.
 const SOFT = ['bed_headrest', 'bed_towel', 'bed_towel_loops'];
@@ -104,6 +105,7 @@ export function addStations(look, { wrap = null } = {}) {
   const put = name => { // the change itself, in one frame
     const p = PLACES[name] || null; if (p) { const e = S.glb?.getObjectByName(p.empty); if (e) { e.updateWorldMatrix(true, false); e.matrixWorld.decompose(p.at, p.turn, V()); p.at.add(V(0, 0, -(p.sink || 0)).applyQuaternion(p.turn)); } }
     if (p && !S.lamps) { look.setLight('day', 0); glow.update(1e-6); S.lamps = keep(); } if (p && !S.puts) { S.puts = { pos: group.position.clone(), q: group.quaternion.clone(), cape: client.caped, angle: turntable.rotation.y }; look.turnChair(0, 0); }
+    if (p?.stoel && S.puts) { p.at.copy(S.puts.pos); p.turn.copy(S.puts.q); }
     S.place = p; look.stationName = name; look.stationTurn = p ? p.turn : null; if (p) { group.position.copy(p.at); group.quaternion.copy(p.turn); relight(); client.cape(false); } else { unlight(); look.setLight(null); if (S.puts) { group.position.copy(S.puts.pos); group.quaternion.copy(S.puts.q); client.cape(S.puts.cape); look.turnChair(S.puts.angle, 0); S.puts = null; } }
     group.updateMatrixWorld(true); cover(!!p?.lying); hideHair(!!p); look.headWrap(!!p?.wrap || !hairOf()); S.lids = S.lidsGoal = p?.lids || 0; S.calm = S.calmGoal = p ? 1 : 0; S.base = p ? { chest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], shift: 0 } : null; client.lookAt(p?.lying ? V(0, 1.45, 2.2).applyQuaternion(p.turn).add(p.at) : p ? 'player' : 'mirror');
     furnish(name); if (S.rollAt) { const o = S.glb.getObjectByName('bed_pillow'); o.position.copy(S.rollAt); o.updateMatrixWorld(true); hollow(null); } if (p?.lying) { fit(); rest(); if (S.mood == null) S.mood = C.living?.mood || 'neutral'; client.setMood?.('relaxed', 0.8); } else if (S.mood != null) { client.setMood?.(S.mood, 0.8); S.mood = null; } Object.assign(cam.limit, p?.limit || FREE); step.call(client, 1e-4); touch.follow(9); rig.floor = rig.floorGoal = 0;

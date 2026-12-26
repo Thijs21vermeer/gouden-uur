@@ -84,6 +84,8 @@ const ONCE = {
   brow_wax_lay: { from: ['drop'], group: 'tools', send: -30, range: 6, gap: 0.15, trim: -6, rate: 0.8, low: 2600 },
   lash_dip: { from: ['drop'], group: 'tools', send: -34, range: 6, gap: 0.1, trim: -9, rate: 1.1 },
   oil_drop: { from: ['druppel'], group: 'tools', send: -30, range: 6, gap: 0.2, trim: -3 },
+  // a palette, a cap or a jar that clicks shut
+  makeup_klik: { from: ['klik'], group: 'tools', send: -32, range: 6, gap: 0.08 },
   lash_set: { from: ['tik'], group: 'tools', send: -36, range: 6, gap: 0.05 },
   // the cuticle nipper: as brow_snip, smaller still
   nail_nip: { from: ['snip_dry_0'], group: 'tools', send: -30, range: 4, gap: 0.12, trim: -13, rate: 1.3, low: 7500, part: [0, 0.16, 0.008, 0.05] },
@@ -162,6 +164,8 @@ const LOOPS = {
   nail_polish: { group: 'tools', send: -30, follow: true, attack: 0.004, release: 0.12, layers: [], strokes: { from: 'lak', perSecond: 1.9, spread: 4, range: 7, peak: 0.1, told: false, slow: 0.6, still: 0.25 } },
   nail_glitter: { group: 'tools', send: -30, follow: true, attack: 0.004, release: 0.12, layers: [], strokes: { from: 'glitter', perSecond: 3, spread: 4, range: 6, told: false, slow: 0.6, still: 0.25 } },
   nail_lamp: { group: 'tools', send: -30, follow: true, attack: 0.002, release: 0.1, layers: [], strokes: { from: 'klik', perSecond: 0.02, range: 0, told: false } }, // one click: the lamp goes on; then it is quiet
+  // make-up: the thin air of the airbrush is the air of the dryer, small and quick; it hisses more the further the trigger is pulled
+  makeup_lucht: { group: 'tools', send: -30, follow: true, attack: 0.02, release: 0.06, layers: [['dryer_low_air', (x) => 0.16 + 0.22 * x, () => 1.7]], tone: (x) => 6000 + 9000 * x },
   huid_steam: { group: 'tools', send: -30, attack: 0.3, release: 0.35, layers: [['stoom', full]] },
   // opening her eyes makes no sound
   lash_open_wait: null,
@@ -179,7 +183,7 @@ const HOUSE = {
 
 // ---------------------------------------------------------------- making the sounds
 
-const OF = Object.fromEntries(BANK.map((b) => [b.name, b.set])), ALSO = { wenkbrauwen: ['huid'], wimpers: ['huid'] }, setsOf = (id) => SETS.filter((s) => !id || s === id || ALSO[id]?.includes(s)), KEEP = 15; // ALSO: treatments that borrow sounds of another. KEEP: seconds the sounds of a closed treatment stay, in case it opens again
+const OF = Object.fromEntries(BANK.map((b) => [b.name, b.set])), ALSO = { wenkbrauwen: ['huid'], wimpers: ['huid'], makeup: ['huid', 'nagels', 'wimpers', 'wenkbrauwen'] }, setsOf = (id) => SETS.filter((s) => !id || s === id || ALSO[id]?.includes(s)), KEEP = 15; // ALSO: treatments that borrow sounds of another. KEEP: seconds the sounds of a closed treatment stay, in case it opens again
 let bank = null;
 
 /** One bank for the whole page. What has no `set` is made straight away; the rest on need(set), and goes with drop(set). */

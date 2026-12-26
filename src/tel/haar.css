@@ -105,4 +105,4 @@ html.tel:has(:is(.uiroot,.hostbox):not([hidden]) .tray:not([hidden])):has(.visit
 /* while the bowl is open, the tubes need the place where she speaks */
 html.tel .uiroot:has(.panel.bowl:not([hidden])) .say,html.tel:has(.uiroot:not([hidden]) .panel.bowl:not([hidden])) .visitlayer>.say{visibility:hidden}
 /* her list of wishes is open, also when it opens because one has come true: it needs the place where she speaks */
-html.tel:has(.visitlayer>.eiskaart:not(.dicht):not([hidden])) .uiroot:not(:has(>.left>.reps>button))>.left>.say,html.tel:has(.uiroot:not([hidden])):has(.visitlayer>.eiskaart:not(.dicht):not([hidden])) .visitlayer>.say{visibility:hidden}
+html.tel:has(.visitlayer>.eiskaart:is(:not(.dicht),:has(ul)):not([hidden])) .uiroot:not(:has(>.left>.reps>button))>.left>.say,html.tel:has(.uiroot:not([hidden])):has(.visitlayer>.eiskaart:is(:not(.dicht),:has(ul)):not([hidden])) .visitlayer>.say{visibility:hidden}

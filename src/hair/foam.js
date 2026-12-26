@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp, smooth, hash1, makeRng } from './math.js';
 const H = 0.006, MAXV = 26000;
-export const LATHER = { iso: 0.12, out: -0.0075, more: 0.0055, big: 0.42, fine: 0.3, thin: 0.26, full: 1.9, nape: -0.15, run: 0.085, sink: -0.007 };   // where the skin lies: density, and how far outside the guide hairs (m), more with more foam; thin..full = foam per hair length from a see-through film to a closed layer; nape = height below the middle of the head where the foam starts to thin out, over `run` metres (on the lengths it is a film the strands show through), sink = how much deeper it lies there
+export const LATHER = { iso: 0.12, out: 0.0012, more: 0.0085, big: 0.42, fine: 0.3, thin: 0.11, full: 0.95, nape: -0.15, run: 0.085, sink: -0.007 };   // where the skin lies: density, and how far outside the guide hairs (m), more with more foam; thin..full = foam per hair length from a see-through film to a closed layer; nape = height below the middle of the head where the foam starts to thin out, over `run` metres (on the lengths it is a film the strands show through), sink = how much deeper it lies there
 
 // Packed bubbles of many sizes, tiling: rg = slope, b = dark seams between them, a = height.
 function bubbles(n = 256) {

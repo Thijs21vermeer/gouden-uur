@@ -23,9 +23,9 @@ export const wrapOf = who => (who.borrowed ? null : who.urls?.wrap || new URL(`.
 
 // What a treatment does here it does by itself, while the player works or right after: the camera then stays where it is. Only what the player chose with a click turns the view (view, below).
 const VANZELF = new Set(['down', 'move', 'up', 'update', 'hover']);
-const FIJN = new Set(['wenkbrauwen', 'wimpers']), LIGT = new Set(['wenkbrauwen', 'wimpers', 'huid']);
+const FIJN = new Set(['wenkbrauwen', 'wimpers', 'makeup']), LIGT = new Set(['wenkbrauwen', 'wimpers', 'huid', 'makeup']);
 // On a phone: which tools do work that disappears under a finger, and how much nearer the camera stands at the start of a step than on a large screen
-const GROF = new Set(['watje', 'strip', 'kant', 'verdoof', 'masker', 'balsem', 'gelpad', 'plaat', 'spiegel', 'open', 'warm', 'lamp']), LOEP = { wenkbrauwen: () => true, wimpers: () => true, nagels: () => true, huid: h => h.step?.id === 'plekjes' || h.tool === 'lippincet' }, NABIJ = { wenkbrauwen: 0.72, wimpers: 0.78, nagels: 0.86, huid: 0.87 };
+const GROF = new Set(['watje', 'strip', 'kant', 'verdoof', 'masker', 'balsem', 'gelpad', 'plaat', 'spiegel', 'open', 'warm', 'lamp']), LOEP = { wenkbrauwen: () => true, wimpers: () => true, nagels: () => true, huid: h => h.step?.id === 'plekjes' || h.tool === 'lippincet', makeup: h => !!h.def?.loep }, NABIJ = { wenkbrauwen: 0.72, wimpers: 0.78, nagels: 0.86, huid: 0.87, makeup: 0.84 };
 export class Host {
   /** onSave(id, data), onDone(id, summary) and onLeave() belong to the shell; the bench leaves them out. */
   constructor({ look, audio = null, who, prefs, root, canvas, onSave, onDone, onLeave, onWrap, onFris, onProgress }) {
@@ -81,7 +81,7 @@ export class Host {
       // From down, move, up, hover and update it does nothing, unless `koos` says that the player chose this place just now: with a tap, or with a click a moment ago.
       view: (v, sec, koos) => this.view(v, sec, false, koos), anchor: hit => this.anchor(hit), toScreen: p => this.toScreen(p),
       // Put a tool in the player's hand, or null. Change a setting. An undo point by hand (the host makes one at every press by itself). Another step.
-      tool: id => this.setTool(id, true), set: (id, k, v) => this.setting(k, v, id), snap: () => this.snap(), save: () => this.saveSoon(), step: id => this.enter(id),
+      tool: id => this.setTool(id, true), set: (id, k, v) => this.setting(k, v, id), snap: () => this.snap(), nu: () => ({ tool: this.tool, set: this.set }), save: () => this.saveSoon(), step: id => this.enter(id),
       // Models: every root node of the file becomes a tool with its name, working direction -Z, origin at the working point (as in tools.glb). Gives find(name).
       loadTools: async url => { const T = look._.tools, was = T.real; let l = null; try { l = await T.load(new URL(url, location.href).href); } finally { T.real = was || T.real; } if (l) { this.sets[url]?.forEach(o => o.traverse(m => m.geometry?.dispose())); this.sets[url] = l; this.used.add(url); } return n => T.find(n); }
     };
@@ -102,7 +102,7 @@ export class Host {
    * Her own hand with its nails and the cushion under it are made by the treatment too, but those belong in the picture. Lights are left alone: one more or less, and every material has to be built again.
    */
   alone(f) {
-    const off = [], hide = o => { if (/^hand_([LR]$|cushion)/.test(o.name)) return; if (o.visible && (o.isMesh || o.isLine || o.isPoints || o.isSprite)) { o.visible = false; off.push(o); } o.children.forEach(hide); }, face = this.look._.C?.skinMesh; hide(this.onHead); hide(this.stage); if (this.T && this.bare) for (const o of face?.children || []) if (!this.bare.has(o)) hide(o);
+    const off = [], hide = o => { if (/^(hand_([LR]$|cushion)|makeup_things$)/.test(o.name)) return; /* the stones on her face are part of the look */ if (o.visible && (o.isMesh || o.isLine || o.isPoints || o.isSprite)) { o.visible = false; off.push(o); } o.children.forEach(hide); }, face = this.look._.C?.skinMesh; hide(this.onHead); hide(this.stage); if (this.T && this.bare) for (const o of face?.children || []) if (!this.bare.has(o)) hide(o);
     try { return f(); } finally { for (const o of off) o.visible = true; }
   }
   close() {
@@ -119,7 +119,7 @@ export class Host {
   tasks(st = this.step) { const l = (typeof st?.tasks === 'function' ? st.tasks() : st?.tasks) || []; if (!this.guide || !st) return l; try { return this.guide.tasks(st, l, this.tool, this.set); } catch (e) { this.warn('guide', e); return l; } }
   refused(st = this.step) { return !!this.guide?.no(st); }
   /** The step after this one, past what she would rather skip; -1: there is none. */
-  get ahead() { return this.steps.findIndex((s, i) => i > this.stepI && !this.refused(s)); }
+  get ahead() { /* a treatment may have an order of its own: the ids of what is left */ for (const id of this.T?.verder?.() || []) { const i = this.steps.findIndex(s => s.id === id); if (i >= 0 && i !== this.stepI && !this.refused(this.steps[i])) return i; } return this.steps.findIndex((s, i) => i > this.stepI && !this.refused(s)); }
   goal(k) { try { return clamp(+k.goal() || 0); } catch (e) { this.warn(`${this.mod.id}: goal ${k.id}`, e); return 0; } }
   get task() { return this.tasks().find(k => this.goal(k) < 0.999) || null; }
   get last() { return this.ahead < 0; }
@@ -151,16 +151,17 @@ export class Host {
     try { if (d?.model && (this.ptr.over || d.pose === 'none')) { this.look.tools.show(d.model); this.inHand = true; } else { this.look.tools.hide(); this.inHand = false; } } catch (e) { this.warn('tools.show', e); } if (was !== this.tool && this.T) { this.ask('pick', this.tool, was); this.ui.setTool(); } if (id && !quiet) this.sfx('ui_tap', 0.5);
   }
   setting(k, v, id = this.tool) {
-    const d = this.T?.tools?.[id]?.settings?.[k]; if (!d) return; if (!d.options) { const st = d.step || (d.max - d.min) / 100; v = clamp(Math.round((v - d.min) / st) * st + d.min, d.min, d.max); v = +v.toFixed(6); }
+    const d = this.T?.tools?.[id]?.settings?.[k]; if (!d) return; if (!d.options && !d.teken) { const st = d.step || (d.max - d.min) / 100; v = clamp(Math.round((v - d.min) / st) * st + d.min, d.min, d.max); v = +v.toFixed(6); }
     if (this.set[id][k] === v) return; this.set[id][k] = v; this.ask('setting', id, k, v); this.ui.refreshPanel(); this.saveSoon(1.5);
   }
 
   // ---- undo and saving ----
-  shot() { const d = this.ask('snapshot'); return { data: d === undefined ? null : d, holds: this.feel.saveHolds() }; }
+  /** For an undo point a treatment may have something lighter than for saving: mark() (make-up counts its strokes). restore() gets either. */
+  shot(undo) { const d = this.ask(undo && this.T?.mark ? 'mark' : 'snapshot'); return { data: d === undefined ? null : d, holds: this.feel.saveHolds() }; }
   /** What was in the hand and in view: undo puts that back too. */
   scene() { const c = this.look.closecam, g = c?.on ? c.move?.to || c.g : null, deg = 180 / Math.PI; return { step: this.stepI, tool: this.tool, view: g && { at: g.live || g.at.clone(), az: g.az * deg, el: g.el * deg, dist: g.dist, fov: g.fov } }; }
   push(s) { this.undos.push(s); if (this.undos.length > UNDO) this.undos.shift(); this.ui.undoCount(this.undos.length); }
-  snap() { this.push({ ...this.shot(), scene: this.scene() }); }
+  snap() { this.push({ ...this.shot(true), scene: this.scene() }); }
   async undo() {
     if (this.stroke || !this.T || this.busyUndo) return; const u = this.undos.pop(); if (!u) return this.ui.nudge(t('noUndo')); this.busyUndo = true;
     const o = u.scene; try { this.quiet(); if (o && o.step !== this.stepI) this.enter(o.step); await this.T.restore?.(await u.data); this.feel?.loadHolds(u.holds); if (o && this.T) { if (o.tool !== this.tool) this.setTool(o.tool, true); if (o.view) this.look.view(o.view, this.prefs.calm ? 0.35 : 0.6, { keep: true }); } this.sfx('ui_tap'); this.ui.nudge(t('undone')); } catch (e) { this.warn('restore', e); }
@@ -220,7 +221,7 @@ export class Host {
     const p = this.ptr; if (AANRAAK && e.pointerType === 'touch') this.ask('hover', this.sample(0)); const view = () => { this.stroke = null; p.mode = 'view'; this.canvas.style.cursor = 'grabbing'; }, beside = c => { if (!this.tool || (!c.hit && !this.close2her())) return view(); this.stroke = null; p.mode = 'dood'; }; if (e.button > 0 || e.shiftKey) return view(); const s = this.stroke = { time: 0, start: null, prev: null, x: p.x, y: p.y }, c = this.sample(0); s.start = s.prev = c.start = c.hit;
     // beside her, or without a tool: the drag turns the view. With a tool on her, or just beside her, it never does, also when the tool has nothing to do there: that was meant as a stroke
     if (!this.T.down || (!c.hit && !this.def?.air) || (!this.tool && !this.step?.bare)) { if (c.hit && !this.tool && this.step?.tools?.length) this.ui.nudge(t('noTool')); return beside(c); }
-    const was = { ...this.shot(), scene: this.scene() }; p.mode = 'work'; this.look.closecam?.halt(); if (this.ask('down', c) === false) { this.feel.release(); return beside(c); } this.push(was); this.feel.step(0.001); if (FIJN.has(this.mod?.id)) { this.kalm = true; this.look.still?.(0.92, 0.2); }   // work of a tenth of a millimetre: she holds her head still as long as the hand is on her
+    const was = { ...this.shot(true), scene: this.scene() }; p.mode = 'work'; this.look.closecam?.halt(); if (this.ask('down', c) === false) { this.feel.release(); return beside(c); } this.push(was); this.feel.step(0.001); if (FIJN.has(this.mod?.id)) { this.kalm = true; this.look.still?.(0.92, 0.2); }   // work of a tenth of a millimetre: she holds her head still as long as the hand is on her
   }
   up(e) { const p = this.ptr, m = p.mode; if (!m) return; if (m === 'work' && !this.paused) { if (e?.type === 'pointerup') { this.along(e); p.x = e.clientX; p.y = e.clientY; } this.catchUp(); } p.mode = null; this.canvas.style.cursor = ''; if (m === 'work') this.endStroke(); }
   endStroke(hard) { this.feel?.release(); if (this.kalm) { this.kalm = false; this.look.still?.(0, 0.7); } if (!this.stroke) return; const c = this.c; c.hard = !!hard; this.stroke = null; this.ptr.mode = null; this.liftedAt = performance.now(); this.ask('up', c); this.saveSoon(); }

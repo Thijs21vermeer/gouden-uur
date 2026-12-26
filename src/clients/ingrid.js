@@ -29,8 +29,10 @@ export default {
       wimpers: [['kleur:bruin', 'Bruin. Zwart is zo streng.'], ['stijl:natuurlijk', 'Zo, dat ze denken dat ik goed slaap'], ['vol', 'Een beetje vol, er zijn er weinig over'], ['lengte:9', 'Negen millimeter, dat past achter mijn bril']],
       nagels: [['kort', 'Kort, ik speel piano bij het koor'], ['kleur:oudroze', 'Oudroze, als mijn pioenen'], ['kleur:kers', 'Rood als een nakijkpen'], ['glans', 'Met glans. Ik ben geen krijtbord.']],
       haar: [['pijnloos', 'Voorzichtig, ik ben er zuinig op'], ['volume', 'Een beetje hoger boven op mijn hoofd'], ['droog', 'Goed droog, het koor zit in een koude kerk'], ['olie', 'Een druppel olie voor het zilver']],
+      makeup: [['lipkleur:roze', 'Roze, zoals mijn pioenen'], ['blos', 'Een blos, alsof ik net gefietst heb'], ['wenkbrauw', 'Mijn wenkbrauwen terug, die zijn vertrokken'], ['geenglitter', 'Geen glitter, dat doen de kleinkinderen al'], ['naturel', 'Verzorgd. Niet verkleed']],
     },
     intake: {
+      makeup: 'Het koor heeft een uitvoering. Ik sta achteraan, maar wel onder een lamp.',
       hello: ['Goedemiddag. Ingrid de Boer. Zeg maar je.', 'Dag. Ik ben Ingrid. Ik kom op tijd, dat zit erin gebakken.'],
       huid: 'Mijn huid heeft drieënzestig jaar gelachen. Die lijntjes blijven, de rest mag je verzorgen.',
       wenkbrauwen: 'Mijn wenkbrauwen worden wat vaag, als krijt op een oud bord.',
