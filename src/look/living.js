@@ -72,6 +72,8 @@ export class Living {
   }
   setMood(name, k = 1) { if (!MOODS[name]) { console.warn('look: unknown mood ' + name); return; } this.mood = name; this.moodK = clamp(k, 0, 1.4); this.asym = clamp(gauss() * 0.07, -0.14, 0.14); }
   lookAt(v) { this.target = v?.isVector3 ? v.clone() : v || 'mirror'; this.fixAt = 0; this.away = null; this.awayAt = Math.max(this.awayAt || 0, 0.6); }
+  /** How somebody carries himself (clients/<id>.js, aard): op = head up (+) or bowed (-) in degrees, scheef = tilted to his right shoulder in degrees, lach = how easily he smiles (1 = as everybody). */
+  aard = {};
   /** A tool is in the hand of the player: from then on her head stays where it is. */
   hold(on) { this.hands = !!on; }
   talk(s) { this.talkLeft = Math.max(this.talkLeft, s); this.sylAt = 0; this.phrase = Math.round(rand(5, 11)); }
@@ -115,7 +117,7 @@ export class Living {
     // ---- moods cross-fade; none of them is a frozen mask
     for (const m in this.w) this.w[m] = damp(this.w[m], m === this.mood ? 1 : 0, m === this.mood ? 0.42 : 0.30, dt);
     const sum = {}, add = (n, v) => { sum[n] = (sum[n] || 0) + v; };
-    for (const m in MOODS) { const w = this.w[m]; if (w < 0.003) continue; const amp = w * (m === this.mood ? k : 1) * (1 + 0.16 * fbm1(t * 0.23, 11)); for (const n in MOODS[m].f) add(n, MOODS[m].f[n] * amp * (n.endsWith('Left') ? 1 + this.asym : n.endsWith('Right') ? 1 - this.asym : 1)); }
+    for (const m in MOODS) { const w = this.w[m]; if (w < 0.003) continue; const amp = w * (m === this.mood ? k : 1) * (1 + 0.16 * fbm1(t * 0.23, 11)); for (const n in MOODS[m].f) add(n, MOODS[m].f[n] * amp * (n.startsWith('mouthSmile') || n.startsWith('cheekSquint') ? this.aard.lach ?? 1 : 1) * (n.endsWith('Left') ? 1 + this.asym : n.endsWith('Right') ? 1 - this.asym : 1)); }
     // small things a face does by itself
     add('browInnerUp', 0.05 * Math.max(0, fbm1(t * 0.31, 21))); add('mouthPressLeft', 0.10 * Math.max(0, fbm1(t * 0.19, 31) - 0.15)); add('mouthPressRight', 0.10 * Math.max(0, fbm1(t * 0.19, 31.4) - 0.15)); add('mouthRollLower', 0.12 * smooth(0.45, 0.7, fbm1(t * 0.13, 41)) * (this.mood === 'nervous' ? 2.4 : 0.6));
     // ---- something presses on her skin: she holds still and squeezes her face; `soft` keeps the skin under the fingers in place
@@ -170,7 +172,8 @@ export class Living {
     const adm = this.adm = damp(this.adm || 0, admire, 0.5, dt); const tour = adm > 0.01 ? Math.sin((this.admT = (this.admT || 0) + dt * 1.25)) * 14 * D * adm : (this.admT = 0);
     if (this.rapt > 0) { this.rapt -= dt; this.awayAt = Math.max(this.awayAt, 1.5); }   // she cannot take her eyes off it
     const own = this.hands ? 0 : 1;   // someone has a tool at her hair: she sits straight and only her eyes wander, also between two strokes. Before, her head swung to the front at every stroke and back to the mirror after it
-    const yaw = this.hy.step((this.hGoal.y * gain + tour) * own, dt, ht), pit = this.hp.step((this.hGoal.p * gain + M.pitch * k * D) * own, dt, ht), rol = this.hr.step((fbm1(t * 0.11, 51) * 2.1 + (this.mood === 'relaxed' ? 1.2 : 0)) * D * this.steady + tour * 0.16, dt);
+    const sits = this.hands || h.inv.elements[5] < 0.5 ? 0 : 1;   // the way he carries his head is for sitting by himself: under a tool and lying down it is straight, as with everybody
+    const yaw = this.hy.step((this.hGoal.y * gain + tour) * own, dt, ht), pit = this.hp.step((this.hGoal.p * gain + M.pitch * k * D + (this.aard.op || 0) * D * sits) * own, dt, ht), rol = this.hr.step((fbm1(t * 0.11, 51) * 2.1 + (this.mood === 'relaxed' ? 1.2 : 0) + (this.aard.scheef || 0) * sits) * D * this.steady + tour * 0.16, dt);
     const R = this.react3; const rp = R.p.step(hp * D, dt), ry = R.y.step(hy * D, dt), rr = R.r.step(hr * D, dt), sg = R.s.step(shrug, dt), nod = this.nod.step(this.nodG, dt);
     const mj = this.steady * (1 - 0.88 * this.press.now); const np = fbm1(t * 0.33, 61) * 0.75 * D * mj, ny = fbm1(t * 0.27, 71) * 1.05 * D * mj, nr = fbm1(t * 0.24, 81) * 0.70 * D * mj;
     // lying down her head stays where it is: then the eyes alone do not go further than is comfortable. front: straight ahead, for a picture

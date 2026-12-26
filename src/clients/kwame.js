@@ -13,7 +13,9 @@ const OLD = ['rand', 'honing', 'verras'], NAT = ['fade', 'hoog', 'laag'];
 export default {
   id: 'kwame', name: 'Kwame', full: 'Kwame Boateng', age: 36, job: 'piloot', time: '12.30', trait: 'bedaard', treatments: ['huid', 'haar', 'makeup'], hij: true,
   files: { client: 'assets/clients/kwame/client.glb', scalp: 'assets/clients/kwame/scalp.glb', colliders: 'assets/clients/kwame/colliders.json', fields: 'assets/clients/kwame/body-fields.bin' },
+  aard: { op: 2.5, lach: .55 },   // upright, calm, he smiles with his eyes (look/living.js)
   look: { skin: '#5a3b2c', hair: '#14100e', shape: 'round', top: '#c9c0ae' }, cape: '#efe5d9',
+  beard: { stijl: 'sik', wang: 3, kin: 4, snor: 3.4, dik: .11, dicht: 96, krul: .55, sta: .85, kleur: [.0120, .0100, .0092], licht: [.040, .026, .018], lichtdeel: .06, schaduw: [.42, .40, .40], grond: [.0062, .0050, .0045, .85], glad: 1, kaal: [.075, .027, .012] },   // a small neat goatee, look/baard.js
   hair: { type: 'coily', length: .062, man: { top: .06, side: .036, nape: .034 }, thickness: 1, colour: 'black' }, knots: 1, curls: true,
   shape: { c: [0, 1.262, -.012], r: [.100, .120, .114], short: { floor: .02, side: .6, nape: .4 } },
   tools: { vorm: { vormaf: { def: .5, max: 2.5 } }, tondeuse: { manier: { def: 'opzet' } }, afrokam: { slag: { def: 'helemaal' } }, borstel: { kracht: { def: 40 } } },

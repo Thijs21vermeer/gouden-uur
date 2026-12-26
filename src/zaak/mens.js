@@ -127,7 +127,7 @@ export async function loadMens({ who, renderer, assets = new URL('../../assets/'
   const tmpA = V(), tmpB = V(), tmpC = V(), tmpD = V(), tmpE = V(), tmpF = V();
 
   // ---- what she looks like: uiterlijk.js (skin, eyes, clothes) and haren.js; the face shapes work on everything that has them
-  const kleur = { uHaar: { value: new THREE.Color(0) }, uDek: { value: 0 } }, uit = new Uiterlijk({ renderer, g: gezichtje, mesh, P, B, info, object, kleur, huid, fijn: fijnNu, lak, verf, aniso: Math.min(AANRAAK ? 4 : 8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4) }); await uit.klaar();
+  const kleur = { uHaar: { value: new THREE.Color(0) }, uDek: { value: 0 } }, uit = new Uiterlijk({ renderer, g: gezichtje, mesh, P, B, info, object, kleur, huid, baard: who.beard, fijn: fijnNu, lak, verf, aniso: Math.min(AANRAAK ? 4 : 8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4) }); await uit.klaar();
   const morph = n => { const l = []; for (const m of Object.values(mesh)) { const i = m.morphTargetDictionary?.[n]; if (i != null) l.push([m.morphTargetInfluences, i]); } return v => { for (const [a, i] of l) a[i] = v; }; }, vorm = Object.fromEntries(['blink', 'smile', 'jaw', 'browUp', 'browDown', 'lookDown', 'lookUp', 'squint', 'funnel', 'press', 'frown', 'zit'].map(n => [n, morph(n)]));
   let haar = null; const zetHaar = async v => { const a = v && !v.kop ? kan(v) ? await haarVan(v) : null : v; if (uit.weg) return; haar?.dispose(); haar = null; if (a) { haar = new Haren(renderer, a, { stoel: info.stoel, hoofd: P.head, nek: P.neck, borst: P.chest }); object.add(haar.mesh); kleur.uHaar.value.setRGB(...a.kop.wortel); } kleur.uDek.value = a ? 1 : 0; }; zetHaar(plat || null);
 

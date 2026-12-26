@@ -23,7 +23,9 @@ export const stappen = (cuts, OLD, NAT, kleur = OLD.slice(-2)) => [S.welkom, S.c
 export default {
   id: 'omar', name: 'Omar', full: 'Omar Benali', age: 28, job: 'verpleger', time: '17.15', trait: 'hartelijk', treatments: ['wenkbrauwen', 'haar', 'makeup'], hij: true,
   files: { client: 'assets/clients/omar/client.glb', scalp: 'assets/clients/omar/scalp.glb', colliders: 'assets/clients/omar/colliders.json', fields: 'assets/clients/omar/body-fields.bin' },
+  aard: { op: 1, scheef: 2.5, lach: .9 },   // his head a little to one side, he listens (look/living.js)
   look: { skin: '#b98a6a', hair: '#15100d', shape: 'round', top: '#33503f' }, cape: null,
+  beard: { wang: 6.5, kin: 9, snor: 7, bakkebaard: 5, dik: .115, dicht: 92, krul: .60, sta: .90, nek: 'strak', kleur: [.0135, .0112, .0100], licht: [.062, .037, .023], lichtdeel: .08, schaduw: [.34, .31, .30], grond: [.0066, .0052, .0046, .94], glad: 1, kaal: [.41, .200, .115] },   // look/baard.js: lengths in mm
   hair: { type: 'curly', length: .115, man: { top: .11, side: .055, nape: .06 }, thickness: 1, colour: [.0125, .0098, .0085] }, knots: 2, curls: true,
   shape: { c: [0, 1.262, -.012], r: [.110, .130, .122], short: { floor: .03, side: .6, nape: .4 } },
   tools: { vorm: { vormaf: { def: 1.5, max: 7 } }, tondeuse: { manier: { def: 'opzet' } }, afrokam: { slag: { def: 'punten' } } },

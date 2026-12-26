@@ -9,6 +9,7 @@ import { Living, EYES } from './living.js';
 import { Deformer, Hold } from './deform.js';
 import { SkinLayers } from './layers.js';
 import { MakeUp } from './makeup.js';
+import { Baard } from './baard.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const HIP = new THREE.Vector3(0, 0.60, -0.06);   // the point she sways about, in the seat
@@ -32,7 +33,7 @@ function standInClient() {
   root.userData.plain = true; return root;
 }
 
-export async function loadClient({ renderer, scene, parent, urls, lights, onProgress, uvSize, later }) {
+export async function loadClient({ renderer, scene, parent, urls, lights, onProgress, uvSize, later, beard = null }) {
   let glb = null; for (const u of urls) { glb = await tryGLB(u, onProgress, { packed: true }); if (glb) break; } const pictures = glb && texturesOf(glb.scene); if (glb && AANRAAK) { const own = new Map(pictures); glb.scene.traverse(o => { if (/^(clothing|cape)/i.test(o.name)) for (const s of texturesOf(o).keys()) own.delete(s); }); keepFine(own); const maps = texturesOf(glb.scene, ['map']); for (const s of maps.keys()) if (!own.has(s)) maps.delete(s); await open(maps); } else if (glb) await open(texturesOf(glb.scene, ['map']));   // taken before her materials are replaced; the skin asks how big its colour picture is
   const root = glb ? glb.scene : standInClient(); const group = new THREE.Group(); group.name = 'client'; group.add(root); parent.add(group); group.updateMatrixWorld(true);
   const get = n => { let f = null; root.traverse(o => { if (!f && o.name.toLowerCase() === n.toLowerCase()) f = o; }); if (!f) root.traverse(o => { if (!f && o.name.toLowerCase().replace(/[^a-z]/g, '').startsWith(n.toLowerCase().replace(/[^a-z]/g, ''))) f = o; }); return f; };
@@ -118,7 +119,7 @@ export async function loadClient({ renderer, scene, parent, urls, lights, onProg
   const m3 = new THREE.Matrix4();
   const api = {
     object: group, headMatrix, chestMatrix, cape(on) { if (parts.cape) parts.cape.visible = !!on; api.caped = !!on; }, caped: false,
-    lookAt: v => living.lookAt(v), front: on => { living.front = !!on; }, hands: on => living.hold(on), setMood: (n, s = 1) => living.setMood(n, s), react: (n, s = 1, soft = null) => living.react(n, s, soft), wince: (k, side, soft) => living.wince(k, side, soft), talk: s => living.talk(s),
+    lookAt: v => living.lookAt(v), front: on => { living.front = !!on; }, aard: a => { living.aard = a || {}; }, hands: on => living.hold(on), setMood: (n, s = 1) => living.setMood(n, s), react: (n, s = 1, soft = null) => living.react(n, s, soft), wince: (k, side, soft) => living.wince(k, side, soft), talk: s => living.talk(s),
     update(dt) {
       living.update(dt); if (eyes && skinMesh) eyes.updateLids(skinMesh.morphTargetInfluences || []);
       if (skin) { skin.U.uHeadRot.value.setFromMatrix4(m3.extractRotation(headMatrix)); }
@@ -126,6 +127,7 @@ export async function loadClient({ renderer, scene, parent, urls, lights, onProg
     }
   };
   const inner = { deform, hold, api, ctx, living, skin, eyes, parts, bones, meshes, root, real: !!glb && urls.indexOf(urls[0]) === 0, missing: glb ? missing : ['client.glb'], names: [...table.keys()], headRest, skinMesh };
+  if (beard && skin?.deform) try { inner.beard = new Baard({ renderer, skin, deform: skin.deform, mesh: skinMesh, headMatrix, beard }); } catch (e) { console.warn('look: no beard', e); }   // before anybody asks for the shader of the skin
   // paint, spots and dents on her skin (layers.js): made the first time somebody asks for it
   const face = skin?.deform; Object.defineProperty(api, 'skin', { enumerable: true, get: () => face ? inner.layers ??= new SkinLayers({ renderer, skin, deform: face, mesh: skinMesh, eyes: { mid, gap }, headMatrix }) : null });
   // make-up (makeup.js): the same, only when somebody asks

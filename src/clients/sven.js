@@ -14,7 +14,9 @@ const OLD = ['rond', 'kort', 'zilver', 'verras'];
 export default {
   id: 'sven', name: 'Sven', full: 'Sven Hoekstra', age: 47, job: 'boswachter', time: '15.15', trait: 'droog en rustig', treatments: ['huid', 'haar', 'makeup'], hij: true,
   files: { client: 'assets/clients/sven/client.glb', scalp: 'assets/clients/sven/scalp.glb', colliders: 'assets/clients/sven/colliders.json', fields: 'assets/clients/sven/body-fields.bin' },
+  aard: { op: 0, scheef: -1.5, lach: .75 },   // dry: it takes a lot before he smiles (look/living.js)
   look: { skin: '#dfb399', hair: '#8a7a68', shape: 'short', top: '#26344f' }, cape: null,
+  beard: { wang: 4.4, kin: 6, snor: 5.4, bakkebaard: 4, dik: .105, dicht: 72, krul: .10, sta: .80, nek: 'strak', kleur: [.046, .040, .036], licht: [.145, .115, .088], lichtdeel: .14, grijs: [.62, .60, .57], grijswang: .58, grijskin: .86, schaduw: [.60, .61, .63], grond: [.070, .064, .060, .55], glad: 1, kaal: [.58, .312, .200] },   // look/baard.js: lengths in mm
   hair: { type: 'straight', length: .1, man: { top: .094, side: .046, nape: .046 }, thickness: .62, colour: [.098, .083, .069], grey: .03 }, knots: 1,
   shape: { c: [0, 1.262, -.012], r: [.103, .120, .114], short: { floor: .02, side: .62, nape: .36 } },
   tools: { vorm: { vormaf: { def: 2, max: 9 } }, schaar: { soort: { def: 'laagjes' }, laaglang: { min: 2, max: 13, def: 9 } } },

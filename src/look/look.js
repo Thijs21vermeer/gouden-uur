@@ -32,7 +32,7 @@ const NAMES = { laag: 'low', middel: 'medium', gemiddeld: 'medium', hoog: 'high'
  * Extra, not in the contract: `options` (assets path), `lighting` (key, rim, directions), `info` (what is real and
  * what is a stand-in), `exposure`.
  */
-export async function createLook({ canvas, quality = 'high', onProgress = () => {}, assets = new URL('../../assets/', import.meta.url).href, clientUrls, skinMap, toolsLater = false, picturesLater = false, environment = new URLSearchParams(globalThis.location?.search || '').get('env') || 'jpg' }) {
+export async function createLook({ canvas, quality = 'high', onProgress = () => {}, assets = new URL('../../assets/', import.meta.url).href, clientUrls, skinMap, toolsLater = false, picturesLater = false, beard = null, environment = new URLSearchParams(globalThis.location?.search || '').get('env') || 'jpg' }) {
   const level = n => LEVELS[NAMES[n] || n] || LEVELS.high; let q = level(quality); patchShadows(); patchOutput();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;                        // the tone curve sits in the last pass
@@ -54,7 +54,7 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
   onProgress(0.5);
 
   // ---- client
-  const C = await loadClient({ renderer, scene, parent: turntable, urls: clientUrls || [assets + 'client.glb'], lights, onProgress: step(0.5, 0.85), uvSize: skinMap || (AANRAAK ? 608 : q.uv),   /* the light in her skin is spread over more than half a millimetre anyway */ later: under }); const client = C.api;
+  const C = await loadClient({ renderer, scene, parent: turntable, urls: clientUrls || [assets + 'client.glb'], beard, lights, onProgress: step(0.5, 0.85), uvSize: skinMap || (AANRAAK ? 608 : q.uv),   /* the light in her skin is spread over more than half a millimetre anyway */ later: under }); const client = C.api;
   const mirror = room.mirror ? new Mirror(renderer, scene, room.mirror, { samples: q.samples, scale: q.mirror }) : null;
   const tools = new Tools(scene), hairTools = (await tools.load(assets + 'tools.glb', step(0.85, 0.97))) || [];
   // toolsLater: the pictures of the hair tools (185 MB on the card) wait until somebody wakes them

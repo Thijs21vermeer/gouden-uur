@@ -102,6 +102,8 @@ export function buildField(meshes, min, max, h, { far = 0.05, exact = false } = 
     if (m.solid) for (let z = 1; z < nz + 2; z += 3) for (let y = 1; y < ny + 2; y += 3) for (let x = 1; x < nx + 2; x += 3) {   // far from every wall of this piece one look per 27 spots will do
       let v = 0; for (let c = z - 1; c <= z + 1 && c < nz; c++) for (let b = y - 1; b <= y + 1 && b < ny; b++) for (let a = x - 1, i = a + b * nx + c * sxy; a <= x + 1 && a < nx; a++, i++) if (!side[i]) side[i] = v ||= m.solid(g.x0 + x * h, g.y0 + y * h, g.z0 + z * h) ? -1 : 1;
     }
+    // Outside the box round a piece is outside the piece: one spot with a wrong side at its edge can not spread into the room.
+    for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) { const X = g.x0 + x * h, Y = g.y0 + y * h, Z = g.z0 + z * h; if (X < m.box[0] || Y < m.box[1] || Z < m.box[2] || X > m.box[3] || Y > m.box[4] || Z > m.box[5]) side[i] = 1; }
     // Farther nodes get the nearest triangle from their neighbours, and the side too: no wall fits between two of them.
     const nb = []; for (let z = -1; z <= 1; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (x + y * 3 + z * 9 < 0) nb.push(x, y, z);
     for (let pass = 0, open = 1; pass < 4 || (open && pass < 24); pass++) {

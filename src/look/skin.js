@@ -32,7 +32,7 @@ void main(){ vec4 info=texelFetch(tInfo,ivec2(gl_FragCoord.xy*vec2(textureSize(t
   o=s/max(w,1e-4); }`;
 
 /** Shader text shared by the skin seen by a camera and the skin drawn in texture space. */
-function patchSkin(shader, U, uvPass, deform, layers, fine, makeup) {
+function patchSkin(shader, U, uvPass, deform, layers, fine, makeup, baard) {
   Object.assign(shader.uniforms, U); if (fine) deform.patchFine(shader); else if (deform) deform.patch(shader); else lidShader(shader);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', `varying vec2 vSkinUv; varying vec3 vRest; varying vec3 vRestN; uniform vec4 uReg;
@@ -200,7 +200,8 @@ ${RELIEF_NORMAL}
 	}
 	//@FINISH
 	if ( uDebug > 0.5 ) { totalDiffuse = uDebug < 1.5 ? spread : uDebug < 2.5 ? vec3( skinAo ) : uDebug < 3.5 ? vec3( skinThin ) : uDebug < 4.5 ? vec3( lips ) : uDebug < 5.5 ? vec3( lookSh[ 0 ] ) : skinAlb; }`);
-  if (makeup && !uvPass) makeup.patch(shader);   // first, so that it comes after what the layers put in the same places
+  if (baard && !uvPass) baard.patch(shader);   // the shade of a beard (baard.js) lies under everything that is put on the skin
+  if (makeup && !uvPass) { makeup.patch(shader); baard?.naMaak(shader); }   // first, so that it comes after what the layers put in the same places
   if (layers) layers.patch(shader, { uvPass, fine });
   if (!uvPass) veil(shader, SHADED, 'uVeilSkin');
   if (!uvPass) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `if ( uDebug > 8.5 ) gl_FragColor = vec4( notFinite( normal ) ? 1.0 : 0.0, notFinite( sharp ) ? 1.0 : 0.0, notFinite( totalSpecular ) ? 1.0 : 0.0, 1.0 ) * 0.5; if ( uDebug > 9.5 ) gl_FragColor = vec4( notFinite( radiance ) ? 0.5 : 0.0, notFinite( spread ) ? 0.5 : 0.0, notFinite( through ) || notFinite( skinAlb ) ? 0.5 : 0.0, 1.0 );`);
@@ -243,7 +244,7 @@ export class SkinSystem {
       if (src.normalScale) m.normalScale.copy(src.normalScale);
       if (!m.map) { m.map = white; m.color.setRGB(0.62, 0.40, 0.29); }
       if (uvPass) { m.defines = { ...m.defines, LOOK_UVPASS: 1, LOOK_SHADOW_TAPS: AANRAAK ? 8 : 16 }; m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; }
-      m.onBeforeCompile = s => patchSkin(s, this.U, uvPass, this.deform, this.layers, fine, this.makeup); m.customProgramCacheKey = () => 'look-skin' + uvPass + fine + !!this.layers + (this.makeup && !uvPass ? 'mak' : '');
+      m.onBeforeCompile = s => patchSkin(s, this.U, uvPass, this.deform, this.layers, fine, this.makeup, this.baard); m.customProgramCacheKey = () => 'look-skin' + uvPass + fine + !!this.layers + (this.makeup && !uvPass ? 'mak' : '') + (this.baard && !uvPass ? 'brd' : '');
       if (fine) this.dress(m, uvPass); return m;
     }; this.make = make;
     this.material = make(false); this.uvMaterial = make(true); this.source = src;
@@ -266,6 +267,7 @@ export class SkinSystem {
   useMakeup(m) { this.makeup = m; for (const x of [this.material, this.fineMaterial]) if (x) { if (!this.layers) { x.clearcoat = m ? 1 : 0; x.clearcoatRoughness = 0.1; } x.needsUpdate = true; } }
   /** The finer mesh of her face, drawn beside the rest of her skin and a second time in texture space. */
   useFine(layers, geometry) {
+    this.baard?.kleed(geometry);
     if (!this.fineMesh) {
       const add = (mat, name) => { const m = new THREE.Mesh(geometry, mat); m.name = name; m.frustumCulled = false; m.receiveShadow = true; (this.mesh.parent || this.scene).add(m); m.position.copy(this.mesh.position); m.quaternion.copy(this.mesh.quaternion); m.scale.copy(this.mesh.scale); m.updateMatrixWorld(true); return m; };
       this.fineMesh = add(this.fineMaterial, 'skin_fine'); this.fineTwin = add(this.fineUv, 'skin_fine_texture_space'); this.fineTwin.layers.set(UV_LAYER); this.fineTwin.castShadow = false; this.fineMesh.castShadow = true;

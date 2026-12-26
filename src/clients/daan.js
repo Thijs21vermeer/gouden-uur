@@ -15,6 +15,7 @@ export default {
   id: 'daan', name: 'Daan', full: 'Daan Bakker', age: 33, job: 'kok', time: '16.00', trait: 'nuchter', treatments: ['huid', 'wenkbrauwen', 'makeup'], hij: true,   // hij: the shared sentences say 'zijn' and 'hem' (salon/hij.js)
   files: { client: 'assets/clients/daan/client.glb', scalp: 'assets/clients/daan/scalp.glb', colliders: 'assets/clients/daan/colliders.json', fields: 'assets/clients/daan/body-fields.bin' },
   look: { skin: '#e8c0a4', hair: '#4a3020', shape: 'short', top: '#33404a' }, cape: null,
+  beard: { wang: 2, kin: 2.4, snor: 2.3, bakkebaard: 2.2, dik: .105, dicht: 72, sta: .66, nek: 'los', kleur: [.072, .031, .016], licht: [.27, .115, .050], lichtdeel: .24, schaduw: [.66, .62, .62], glad: 1, kaal: [.66, .387, .278] },   // look/baard.js: a few days old, redder than his head
   hair: { type: 'straight', length: .11, man: { top: .1, side: .056, nape: .088 }, thickness: .7, colour: 'brown' }, knots: 1,
   shape: { c: [0, 1.262, -.012], r: [.102, .118, .112], short: { floor: .02, side: .62, nape: .36 } },   // short: cut by length, at least two centimetres stay on the crown
   tools: { vorm: { vormaf: { def: 2, max: 9 } }, schaar: { soort: { def: 'laagjes' }, laaglang: { min: 2, max: 12, def: 8 } } },

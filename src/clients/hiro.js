@@ -14,6 +14,7 @@ const OLD = ['punten', 'blauw', 'verras'], LANG = ['onder', ...OLD];
 export default {
   id: 'hiro', name: 'Hiro', full: 'Hiro Tanaka', age: 24, job: 'striptekenaar', time: '16.30', trait: 'verlegen', treatments: ['nagels', 'haar', 'makeup'], hij: true,
   files: { client: 'assets/clients/hiro/client.glb', scalp: 'assets/clients/hiro/scalp.glb', colliders: 'assets/clients/hiro/colliders.json', fields: 'assets/clients/hiro/body-fields.bin' },
+  aard: { op: -3, scheef: 3.5, lach: .8 },   // shy: looks up from under his hair (look/living.js)
   look: { skin: '#dcb594', hair: '#15100f', shape: 'straight', top: '#7a2622' }, cape: null,
   hair: { type: 'straight', length: .155, man: { top: .15, side: .1, nape: .072 }, thickness: .66, colour: [.0100, .0090, .0094] }, knots: 3,
   shape: { c: [0, 1.262, -.012], r: [.103, .120, .114], short: { floor: .02, side: .66, nape: .44 } },
