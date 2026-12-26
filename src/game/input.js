@@ -90,7 +90,7 @@ export class Input {
     // just missed the hair with a tool in hand: the hair was meant, not the view
     if (!pr.on && (this.tool().area || 'hair') === 'hair') { const mid = this.toScreen(g.headC), q = this.probe(e.clientX + Math.sign(mid.x - e.clientX) * 30, Y, true); if (q.on) { pr = q; if (q.hit && !q.hit.bar) q.hit.near = true; } }
     // Close to her hair, for example on the cape just below the tips: the tool comes along and starts working as soon as it touches her hair. The view stays where it is.
-    if (!pr.on) { this.mode = (this.tool().area || 'hair') === 'hair' && (this.nearHair(e.clientX, Y) || (this.tool().skin && this.onNeck(e.clientX, Y))) ? 'carry' : 'orbit'; return; } this.rand = null; this.anchor = pr.world.clone(); this.lastWorld = pr.world.clone(); this.mode = g.startStroke(this.ctx(pr, 0)) ? 'stroke' : 'idle';
+    if (!pr.on) { this.mode = (this.tool().area || 'hair') === 'hair' && (this.nearHair(e.clientX, Y) || this.onHead(e.clientX, Y) || (this.tool().skin && this.onNeck(e.clientX, Y))) ? 'carry' : 'orbit'; return; } this.rand = null; this.anchor = pr.world.clone(); this.lastWorld = pr.world.clone(); this.mode = g.startStroke(this.ctx(pr, 0)) ? 'stroke' : 'idle';
   }
   // Dragged straight from the tray: the tool is picked up on the way and starts working as soon as it is where it belongs.
   carry(e, id) {
@@ -115,6 +115,8 @@ export class Input {
   // is there hair within about 8 cm of this place? Looked for upwards first: below the tips is where most strokes start
   nearHair(x, y) { const R = AANRAAK ? Math.min(64, Math.max(40, this.px(.05, this.g.headC))) : Math.min(150, Math.max(60, this.px(.08, this.g.headC))); for (const r of [.35, .7, 1]) for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4; if (this.hairAt(x + Math.cos(a) * R * r, y + Math.sin(a) * R * r)) return true; } return false; }
   // on her neck or the collar of the cape: that is where clippers start
+  // On her face or her ear. Short hair is combed from the forehead backwards: such a stroke begins beside the hair and must not turn the view.
+  onHead(x, y) { const q = this.toScreen(this.g.headC), a = this.px(.1, this.g.headC), b = this.px(.15, this.g.headC); return ((x - q.x) / a) ** 2 + ((y - q.y) / b) ** 2 < 1; }
   onNeck(x, y) { const q = this.toScreen(this.g.headC.clone().add(new THREE.Vector3(0, -.13, 0))), r = this.px(.1, this.g.headC); return Math.abs(x - q.x) < r && Math.abs(y - q.y) < r; }
   hairAt(x, y) { this.ray(x, y); return this.g.hair.pick(this.rc); }
   up() { if (!this.mode) return; const m = this.mode; this.mode = null; if (m === 'carry') { this.p.x = this.t.x; this.p.y = this.t.y; if (!(AANRAAK && this.tool()?.group === 'knippen') && !document.elementFromPoint(this.p.x, this.p.y)?.closest?.('.tray')) this.land(this.probe(this.p.x, this.p.y, true), true); if (this.g.stroke) this.g.endStroke(false, this.ctx(this.probe(this.p.x, this.p.y, false), 0)); this.mode = null; } if (m === 'stroke' && this.g.stroke) { const { x, y } = this.t, far = Math.hypot(x - this.p.x, y - this.p.y); if (far > 3) { this.advance(this.p.x, this.p.y, x, y, Math.min(.25, far / 1500), 14); this.p.x = x; this.p.y = y; } const pr = this.probe(this.p.x, this.p.y, false); this.g.endStroke(false, this.ctx(pr, 0)); } this.anchor = null; }
@@ -136,7 +138,7 @@ export class Input {
     if (this.mode === 'carry') { const pr = this.probe(this.p.x, this.p.y, false); if ((AANRAAK && !this.rustig(dt)) || !this.land(this.bij(pr))) { this.ui.cursor(AANRAAK ? { x: this.p.x, y: this.p.y, mik: this.wijk > 12 } : null, 'none'); this.placeTool(pr, dt); return; } }
     let pr = this.mode === 'stroke' ? this.advance(this.last.x, this.last.y, this.p.x, this.p.y, dt, d.skin ? 14 : 4) : this.probe(this.p.x, this.p.y, false);
     if (g.tool === 'krul') g.curls.hover(this.ctx(pr, dt)); if (g.shape.holds) g.shape.hover(this.ctx(pr, dt)); if (g.tool === 'schaar' && !g.stroke) g.cutting.hover(this.ctx(pr, dt)); if (g.tool === 'schaar' && g.stroke) g.cutting.drawGuide(this.ctx(pr, dt));
-    const hot = pr.on || this.mode === 'stroke', rad = radiusOf(d, g.s.set[g.tool]), R = rad ? this.px(rad, pr.world) : 0; this.ui.cursor(hot ? { x: this.p.x, y: this.p.y, r: R, down: this.mode === 'stroke', k: this.mode === 'stroke' && !g.caught ? g.stroke?.ring : null, mik: Math.abs(this.wijk) > 12 && !(this.mode === 'stroke' && g.tool === 'schaar' && g.cutting.st.soort !== 'recht') } : null, hot ? (R || d.model ? 'none' : 'pointer') : 'grab'); if (d.area === 'any' && !d.model) this.ui.cursor(null, d.stroke === 'chair' ? 'ew-resize' : 'pointer');
+    const hot = pr.on || this.mode === 'stroke', rad = radiusOf(d, g.s.set[g.tool]), R = rad ? this.px(rad, pr.world) : 0; this.ui.cursor(hot ? { x: this.p.x, y: this.p.y, r: R, down: this.mode === 'stroke', k: this.mode === 'stroke' && !g.caught ? g.stroke?.ring : null, mik: Math.abs(this.wijk) > 12 && !(this.mode === 'stroke' && g.tool === 'schaar' && g.cutting.st.soort !== 'recht') } : null, hot ? (R || d.model ? 'none' : 'pointer') : (d.area || 'hair') === 'hair' && this.onHead(this.p.x, this.p.y) ? (d.model ? 'none' : 'auto') : 'grab'); if (d.area === 'any' && !d.model) this.ui.cursor(null, d.stroke === 'chair' ? 'ew-resize' : 'pointer');
     this.placeTool(pr, dt);
   }
   /**

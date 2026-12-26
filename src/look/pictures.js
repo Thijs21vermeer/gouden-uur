@@ -38,7 +38,7 @@ export async function loadPacked(url, onProgress, { keep = false } = {}) {
     }; return { name: 'look_packed' };
   });
   const on = e => e.total && onProgress?.(e.loaded / e.total), full = new URL(url, document.baseURI).href, was = early.get(full); early.delete(full); if (was) was.on = on; const b = await unzip(await (was ? was.file : fetchIt(url, on)));
-  const g = await L.parseAsync(b, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; return g;   // the parser holds the whole file
+  const g = await L.parseAsync(b, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; quiet(texturesOf(g.scene)); return g;   // the parser holds the whole file
 }
 
 /** Every texture of ours in these things: source -> the textures that show it. only: in these places of a material, like ['map']. */
@@ -78,7 +78,9 @@ export async function wake(renderer, M) {
 export const sleeps = root => { for (const s of texturesOf(root).keys()) if (book.get(s).state === 'packed') return true; return false; };
 /** Everything that can be seen now: source -> textures. */
 export function seenIn(scene) { return texturesOf({ traverse: f => scene.traverseVisible(f) }); }
+/** Nothing to bring over yet: three.js complains at every picture that asks for it while it is packed. fill() asks again. */
+function quiet(M) { for (const [source, set] of M) if (!source.data) for (const t of set) t.version = 0; }
 /** Off the card. What can be seen in `scene` at this moment stays. */
 export function sleep(M, scene) {
-  const seen = seenIn(scene); for (const [source, set] of M) { const B = book.get(source); if (B.state !== 'card' || !B.keep || seen.has(source)) continue; for (const t of set) t.dispose(); source.data = null; B.state = 'packed'; }
+  const seen = seenIn(scene); for (const [source, set] of M) { const B = book.get(source); if (B.state !== 'card' || !B.keep || seen.has(source)) continue; for (const t of set) t.dispose(); source.data = null; B.state = 'packed'; quiet([[source, set]]); }
 }
