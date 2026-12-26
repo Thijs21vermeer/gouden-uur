@@ -47,29 +47,31 @@ html.tel .cr{font-size:16px}
 html.tel .cr.cr-groot{font-size:17.5px}
 html.tel .cr small{font-size:max(14px,.88em)}
 html.tel .cr h1{font-size:1.75em;line-height:1.1}
-html.tel .cr-vel{width:100%;max-width:940px;gap:10px;padding:calc(var(--vt) + 10px) max(calc(var(--vr) + 10px),18px) calc(max(var(--vb),10px) + 4px) max(calc(var(--vl) + 10px),18px)}
+html.tel .cr-vel{width:100%;max-width:940px;gap:12px;padding:calc(var(--vt) + 10px) max(calc(var(--vr) + 10px),18px) calc(max(var(--vb),10px) + 4px) max(calc(var(--vl) + 10px),18px)}
 html.tel .cr button.cr-knop{min-height:44px;padding:8px 16px}
 html.tel .cr button.cr-hoofd{min-height:48px;font-size:1.08em;padding:10px 22px}
 html.tel .cr-onder{font-size:1em;margin-top:2px!important}
 /* two columns: the words left with the button under them, the list right */
-html.tel :is(.cr-begin,.cr-seizoen,.cr-avond,.cr-oordeel) .cr-vel{height:100%;max-height:440px;display:grid;column-gap:28px;row-gap:12px;text-align:left}
+html.tel :is(.cr-begin,.cr-seizoen,.cr-avond,.cr-oordeel) .cr-vel{height:100%;max-height:440px;display:grid;column-gap:38px;row-gap:12px;text-align:left}
 html.tel :is(.cr-seizoen,.cr-oordeel) .cr-vel{grid-template:"kop lijst" minmax(0,1fr) "voet lijst" auto/minmax(0,.82fr) minmax(0,1.18fr)}
 html.tel :is(.cr-seizoen,.cr-oordeel) header{grid-area:kop;align-self:center;text-align:left}
 html.tel :is(.cr-seizoen,.cr-oordeel) .cr-doelen{grid-area:lijst;align-self:center;max-height:100%;min-height:0;overflow:auto;padding:2px 18px}
-html.tel :is(.cr-seizoen,.cr-oordeel.cr-pagina) .cr-voet{grid-area:voet;flex-direction:column;align-items:stretch;gap:10px}
+html.tel :is(.cr-seizoen,.cr-oordeel.cr-pagina) .cr-voet{grid-area:voet;flex-direction:column;align-items:stretch;gap:20px}html.tel .cr-oordeel.cr-pagina .cr-voet{gap:13px}
+/* left the name, the story, the trust and the button each have air around them */
+html.tel .cr-seizoen header>*+*{margin-top:14px!important}html.tel .cr-oordeel header>*+*{margin-top:8px!important}
 html.tel .cr-seizoen .cr-trouw,html.tel .cr-oordeel.cr-pagina .cr-trouw{grid-template-columns:1fr auto}
 html.tel .cr-trouw b{white-space:nowrap}
 html.tel .cr-blad .cr-doelen{border-radius:0}
 html.tel .cr-doel{grid-template-columns:6em minmax(0,1fr) minmax(5.2em,auto);gap:14px;padding:.6em 0!important}
 html.tel .cr-oordeel .cr-doel{padding:.42em 0!important}
 html.tel .cr-soort{font-size:1.1em}
-html.tel .cr-trouw{grid-template-columns:auto auto;gap:4px 10px;justify-content:start}
+html.tel .cr-trouw{grid-template-columns:auto auto;gap:9px 10px;justify-content:start}
 html.tel .cr-trouw .cr-balk{grid-column:1/-1;grid-row:2;width:100%;min-width:9em}
 html.tel .cr-begin .cr-vel{grid-template:"kop veld" auto "zin veld" minmax(0,1fr) "voet voet" auto/minmax(0,1fr) minmax(0,1fr)}
-html.tel .cr-begin h1{grid-area:kop;align-self:start;font-size:2.7em;margin-top:6px!important}
-html.tel .cr-begin blockquote{grid-area:zin}
+html.tel .cr-begin h1{grid-area:kop;align-self:start;font-size:2.7em;margin-top:20px!important}
+html.tel .cr-begin blockquote{grid-area:zin;margin-top:12px!important}html.tel .cr-begin blockquote p+*{margin-top:10px!important}
 html.tel .cr-begin blockquote p{font-size:1.15em}
-html.tel .cr-begin .cr-veld{grid-area:veld;align-self:start;margin-top:8px!important}   /* high up: the keyboard of the phone takes the lower half */
+html.tel .cr-begin .cr-veld{grid-area:veld;align-self:start;margin-top:22px!important}   /* high up: the keyboard of the phone takes the lower half */
 html.tel .cr-begin .cr-voet{grid-area:voet}
 html.tel .cr .cr-veld input{font-size:1.35em;min-height:48px}
 /* the evening */

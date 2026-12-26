@@ -6,7 +6,7 @@ import { AANRAAK } from './telefoon.js';
 const BAK = 'gu-bestanden', TEGELIJK = 6, basis = new URL('./', document.baseURI).href, bij = n => basis + n, WEB = /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && 'caches' in globalThis;
 export const stand = { deel: 1, bezig: false, compleet: false, nieuw: null, fout: null }; const horen = new Set();
 /** f(stand) at every change; at once as well. */
-const los = () => !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || new URLSearchParams(location.search).has('los');
+const om = (() => { try { return parent !== self && !!parent.__liggend; } catch { return false; } })(), los = () => !!navigator.standalone || om || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || new URLSearchParams(location.search).has('los');
 export const volg = f => { horen.add(f); f(stand); return () => horen.delete(f); }; const meld = o => { Object.assign(stand, o); for (const f of horen) f(stand); };
 const uit = async (bak, n) => { const r = await bak.match(bij(n)); return r ? r.json() : null; }, zet = (bak, n, o) => bak.put(bij(n), new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
 
@@ -57,7 +57,7 @@ html.tel .bijwerk{right:calc(10px + var(--vr,0px));bottom:7px;padding:4px 14px;m
     else if (fout && !compleet) t = fout === 'vol' ? 'Je telefoon is te vol. Maak ongeveer 300 MB vrij en open het spel opnieuw.' : 'Geen goede verbinding. Opslaan op je telefoon gaat straks vanzelf verder.';
     else if (bezig && !compleet) t = `Spel op je telefoon zetten: ${Math.round(deel * mb)} van ${mb} MB`;
     if (zin.innerHTML !== t) zin.innerHTML = t; d.hidden = !t || !start; d.classList.toggle('vol', !bezig || compleet); d.style.setProperty('--d', deel * 100 + '%'); d.querySelector('button')?.remove();
-    if (nieuw) { const b = document.createElement('button'); b.textContent = 'Openen'; b.onclick = () => (globalThis.webkit?.messageHandlers?.opnieuw ? webkit.messageHandlers.opnieuw.postMessage(0) : location.reload()); d.append(b); }
+    if (nieuw) { const b = document.createElement('button'); b.textContent = 'Openen'; b.onclick = () => (globalThis.webkit?.messageHandlers?.opnieuw ? webkit.messageHandlers.opnieuw.postMessage(0) : (om ? parent : self).location.reload()); d.append(b); }
   });
   new MutationObserver(() => meld({})).observe(cover, { attributes: true, attributeFilter: ['class', 'hidden', 'data-page'] });
 }

@@ -4,8 +4,9 @@
 const IN = 0.12, UIT = 0.45;
 export class Leeg {
   constructor(root, tray, line) {
-    this.r = root; this.p = line; this.n = this.druk = this.na = 0; this.on = this.vast = false; const los = () => { this.vast = false; };
-    tray.addEventListener('pointerdown', () => { this.vast = true; this.names(1.5); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, los, true);
+    this.r = root; this.p = line; this.n = this.druk = this.na = 0; this.on = this.vast = false; const LOS = ['pointerup', 'pointercancel'], los = () => { this.vast = false; for (const n of LOS) removeEventListener(n, los, true); };
+    // Only while a finger is on the tray does the window know of it: a listener that stays keeps this whole client in memory after she left, and a phone has no room for three.
+    tray.addEventListener('pointerdown', () => { this.vast = true; this.names(1.5); for (const n of LOS) addEventListener(n, los, true); });
   }
   names(sec) { this.n = Math.max(this.n, sec); this.r.classList.add('namen'); }
   tick(dt, busy) {

@@ -21,7 +21,7 @@ export const stappen = (cuts, OLD, NAT, kleur = OLD.slice(-2)) => [S.welkom, S.c
   { id: 'stylen', cam: 'voor', chat: true, tools: ['olie', 'afrokam', 'wax', 'vingers', 'kwast'], keys: ['afwerk'], tasks: [task('afwerk', 'olie')] }, S.afronden];
 
 export default {
-  id: 'omar', name: 'Omar', full: 'Omar Benali', age: 28, job: 'kinderverpleegkundige', time: '17.15', trait: 'hartelijk', treatments: ['wenkbrauwen', 'haar', 'makeup'], hij: true,
+  id: 'omar', name: 'Omar', full: 'Omar Benali', age: 28, job: 'verpleger', time: '17.15', trait: 'hartelijk', treatments: ['wenkbrauwen', 'haar', 'makeup'], hij: true,
   files: { client: 'assets/clients/omar/client.glb', scalp: 'assets/clients/omar/scalp.glb', colliders: 'assets/clients/omar/colliders.json', fields: 'assets/clients/omar/body-fields.bin' },
   look: { skin: '#b98a6a', hair: '#15100d', shape: 'round', top: '#33503f' }, cape: null,
   hair: { type: 'curly', length: .115, man: { top: .11, side: .055, nape: .06 }, thickness: 1, colour: [.0125, .0098, .0085] }, knots: 2, curls: true,

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Gouden Uur</title>
+<!-- The game lies, whatever the phone does. An iPhone does not let a page from the home screen choose how it opens (it skips "orientation" in the manifest), so the game stands in a frame here and the frame is turned a quarter while the phone is upright.
+     Inside the frame everything is as on a phone that lies: sizes, fingers and style sheets need not know. index.html sends whoever opened the game from the home screen here. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gouden Uur">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./icoon/180.png">
+<meta name="theme-color" content="#34131d">
+<style>
+html,body{margin:0;background:#34131d;overflow:hidden;overscroll-behavior:none;touch-action:none}
+#rand{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#spel{position:absolute;left:0;top:0;border:0;display:block;background:#34131d;transform-origin:0 0}
+</style>
+</head>
+<body>
+<div id="rand"></div>
+<script>
+const F = document.createElement('iframe'), H = document.documentElement, rand = document.getElementById('rand'), LOS = !!navigator.standalone; let was = '';
+const px = n => parseFloat(getComputedStyle(rand)[n]) || 0;
+// How far notch and corners reach into the picture. Upright the notch is at the top, which is the left of the game; the other values are those of the same phone lying down, so nothing moves when it is turned.
+const randen = () => { const t = px('paddingTop'), b = px('paddingBottom'); return innerHeight > innerWidth ? { l: t, r: b ? t : 0, t: 0, b: Math.round(b * 0.6) } : { l: px('paddingLeft'), r: px('paddingRight'), t, b }; };
+/** The game asks for this itself as soon as it starts (tel/telefoon.js), before its first page is laid out. */
+window.__liggend = () => { const D = F.contentDocument?.documentElement; if (D) for (const [k, v] of Object.entries(randen())) D.style.setProperty('--v' + k, v + 'px'); };
+function zet() {
+  const nu = innerWidth + 'x' + innerHeight + JSON.stringify(randen()); if (nu === was) return; was = nu;
+  // from the home screen the whole glass is ours; innerHeight is at times short there after turning, the glass itself never is
+  const staand = innerHeight > innerWidth, w = LOS ? Math.max(screen.width, screen.height) : Math.max(innerWidth, innerHeight), h = LOS ? Math.min(screen.width, screen.height) : Math.min(innerWidth, innerHeight);
+  H.style.height = document.body.style.height = (staand ? w : h) + 'px'; F.style.width = w + 'px'; F.style.height = h + 'px'; F.style.transform = staand ? `translateX(${h}px) rotate(90deg)` : 'none'; __liggend();
+}
+F.id = 'spel'; F.title = 'Gouden Uur'; F.allow = 'autoplay; fullscreen; screen-wake-lock'; zet(); F.src = './index.html' + location.search; document.body.append(F); F.addEventListener('load', __liggend);
+addEventListener('resize', zet); matchMedia('(orientation: portrait)').addEventListener('change', zet); setInterval(() => { zet(); if (scrollX || scrollY) scrollTo(0, 0); }, 500);   // turned while it opens: the phone then changes the size without a word
+</script>
+</body>
+</html>
