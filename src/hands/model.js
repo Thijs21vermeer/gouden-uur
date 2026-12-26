@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from '../look/uitpak.js';
 
 /*
  * assets/hands/hand.glb: one left hand for everybody. Here it becomes the hand of one person: the differences in build are

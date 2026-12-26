@@ -9,7 +9,7 @@
 // 22 degrees up, flat after 7% of the cycle, heel off at 32%, toe off at 62%, the pelvis lowest when both feet are down, shoulders turning against the hips.
 // Her hair is the hair of the chair, bent along with head, neck and chest: haren.js.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from '../look/uitpak.js';
 import { Haren, haarVan, kan } from './haren.js';
 import { Uiterlijk, haalGezicht } from './uiterlijk.js';
 import { AANRAAK } from '../tel/telefoon.js';

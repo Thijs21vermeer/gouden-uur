@@ -204,8 +204,8 @@ export class GuideSim {
     }
   }
   update(dt) {
-    this.acc += Math.min(dt, 0.06); let n = 0; const most = this.cost > 3.5 ? 1 : this.cost > 2 ? 2 : 3;   // on a slow frame rather a little less swing than an even slower next frame
-    while (this.acc >= STEP - 1e-9 && n < most) { const t = performance.now(); this.step(); this.acc -= STEP; n++; if (this.awake > 300) this.cost += (performance.now() - t - this.cost) * 0.1; }
+    this.acc += Math.min(dt, 0.06); let n = 0, spent = 0; const most = this.cost > 3.5 ? 1 : this.cost > 2 ? 2 : 3;   // on a slow frame rather a little less swing than an even slower next frame
+    while (this.acc >= STEP - 1e-9 && n < most) { const t = performance.now(); this.step(); this.acc -= STEP; n++; const ms = performance.now() - t; if (this.awake > 300) this.cost += (ms - this.cost) * 0.1; if (AANRAAK && (spent += ms) > 4) break; }   // a phone: no second step in a picture whose first one took long already
     if (this.acc > STEP) this.acc = 0;
     return n;
   }

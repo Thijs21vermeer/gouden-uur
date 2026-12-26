@@ -18,7 +18,7 @@ import { GuideSim } from './sim.js';
 import { Shell, findBody, bodyFields, gridTexture, neckFollower } from './shell.js';
 import { Strands } from './strands.js';
 import { Pigment, NATURAL, K } from './colour.js';
-import { HairRenderer } from './render.js';
+import { HairRenderer, TEL } from './render.js';
 import { Fallen, Drips, ScalpShade, makeClip } from './extras.js'; import { Foam, LATHER } from './foam.js';
 import { HAIR_FS } from './shaders.js';
 import { Kort, OPEN } from './kort.js'; import { Stoppels } from './stoppels.js';
@@ -425,12 +425,13 @@ export async function createHair({ renderer, scene, scalp, colliders = [], style
     const i = pigment.seg(s, clamp(Math.floor((a0 + a1) / 2 / sim.L * K), 0, K - 1)) * 4; return { pts, col: [pigment.col[i], pigment.col[i + 1], pigment.col[i + 2]], w: 1, r: curl ? r : 0, turn: curl ? w * (a1 - a0) : 0 };
   }
   // Shortening in three parts: open a bill, cut hairs, close the bill (what comes off falls, and the guides hear how long they are now). The one place where hair gets shorter.
-  const bill = () => ({ num: 0, sum: 0, mx: 0, changed: new Set(), groups: new Map() });
+  const MANY = TEL ? 22 : 34;   // pieces of one lock that are shown falling; on a phone fewer hairs are drawn, so fewer fall, each a little wider
+  const bill = (part = 1) => ({ num: 0, sum: 0, mx: 0, part, changed: new Set(), groups: new Map() });   // part: how many hairs each counted one stands for
   function snipOff(t, g, s, old, a, keep, had) {   // keep: share of the cut pieces that is shown falling, 0 for none; had: how many of each lock already fell in this snip, when it takes several pictures
-    const off = old - a; t.num++; t.sum += off; t.mx = Math.max(t.mx, off); t.changed.add(g); const L = sim.leader[g]; if (!t.groups.has(L)) t.groups.set(L, { n: 0, list: [] }); const q = t.groups.get(L); q.n++; if (strands.e.s !== s) strands.prep(s); if (off > (S.dust ? 0.0008 : 0.003) && keep && !fell[s] && (keep < 1 ? rnd() < keep : (had ? had.get(L) ?? 0 : q.list.length) < 34 ? true : rnd() < 0.15)) { q.list.push(pieceOf(s, a, S.dust ? Math.min(old, a + S.dust * (0.5 + rnd())) : old)); had?.set(L, (had.get(L) ?? 0) + 1); spent += 4; } strands.s0[s * 4 + 3] = Math.max(0.0008, a); if (strands.s2[s * 4 + 3] < 10) strands.s2[s * 4 + 3] += 10;
+    const off = old - a; t.num++; t.sum += off; t.mx = Math.max(t.mx, off); t.changed.add(g); const L = sim.leader[g]; if (!t.groups.has(L)) t.groups.set(L, { n: 0, list: [] }); const q = t.groups.get(L); q.n++; if (strands.e.s !== s) strands.prep(s); if (off > (S.dust ? 0.0008 : 0.003) && keep && !fell[s] && (keep < 1 ? rnd() < keep : (had ? had.get(L) ?? 0 : q.list.length) < MANY ? true : rnd() < 0.15 * MANY / 34)) { q.list.push(pieceOf(s, a, S.dust ? Math.min(old, a + S.dust * (0.5 + rnd())) : old)); had?.set(L, (had.get(L) ?? 0) + 1); spent += 4; } strands.s0[s * 4 + 3] = Math.max(0.0008, a); if (strands.s2[s * 4 + 3] < 10) strands.s2[s * 4 + 3] += 10;
   }
   function settleBill(t, keep = 1, jolt = true, near = null) {   // near: for guides that still wait, about where they end from now on
-    if (!t.changed.size) return { strands: 0, cm: 0, totalCm: 0, maxCm: 0, locks: 0 }; let locks = 0; for (const q of t.groups.values()) { if (!q.list.length) continue; const w = keep < 1 ? 1 : clamp(q.n / q.list.length, 1, 3.5); for (const p of q.list) p.w = w; if (fallen.spawn(q.list, q.n) >= 0) locks++; }
+    if (!t.changed.size) return { strands: 0, cm: 0, totalCm: 0, maxCm: 0, locks: 0 }; let locks = 0; for (const q of t.groups.values()) { if (!q.list.length) continue; const n = q.n * t.part, w = keep < 1 ? 1 : clamp(n / q.list.length, 1, TEL ? 3.9 : 3.5); for (const p of q.list) p.w = w; if (fallen.spawn(q.list, n) >= 0) locks++; }
     const mark = new Uint8Array(G), all = new Set(); for (const g of t.changed) { mark[g] = 1; for (let e = strands.start[g]; e < strands.start[g + 1]; e++) { const k = strands.list[e] * 4; mark[strands.s0[k + 1]] = 1; mark[strands.s0[k + 2]] = 1; } } for (let g = 0; g < G; g++) if (mark[g]) all.add(g); strands.recount(all); touch(all, 0); if (jolt) for (const g of t.changed) if (!sim.mode[g]) { const e = near && near[g] >= 0 ? Math.min(sim.live[g] - 4, Math.ceil(sim.uOf(near[g])) - 1) : sim.live[g] - 4; sim.q[(g * M + Math.max(2, e)) * 3 + 1] -= 0.0012; } uploadS(false); return { strands: t.num, cm: t.sum / Math.max(1, t.num) * 100, totalCm: t.sum * 100, maxCm: t.mx * 100, locks };
   }
   function shorten(guides, lengthFor, keep = 1) {
@@ -442,47 +443,61 @@ export async function createHair({ renderer, scene, scalp, colliders = [], style
   // ---------- a cut in several pictures ----------
   // To work out exactly where thousands of hairs pass the blade takes longer than one picture lasts. So a fixed amount is done per picture and the rest waits in `queue`, with a copy of how the hair hung
   // at that moment. Until its turn comes a hair is shown cut where its guides pass the blade. What comes out in the end is the same, hair by hair, as when all is done at once (finish()).
-  const WORK = 6000, queue = [], spare = [], exact = new Float32Array(NMAX), waits = new Uint16Array(NMAX), HUNG = ['p', 'n1', 'texA', 'texN', 'phi', 'rad', 'tangle'], gA = new Float32Array(G), gP = new Float32Array(G), fell = new Uint8Array(NMAX); let cuts = 0, cutPic = -1; strands.waits = waits; strands.exact = exact;
+  // Every hair is worked out once per stroke. Where its guides pass the blade says within a centimetre where the hair does, so a snip only takes the hairs that hang there (`sure`: this cutting plane has
+  // them already) and not all hair of every guide that comes near. What a phone never draws gets the length that its guides say. `pace`: milliseconds per unit of `spent` on this machine.
+  const BUDGET = TEL ? 4 : 5, queue = [], sure = new Uint32Array(NMAX), flat = { n: V(), d: 0, id: 1 }, gE = new Float32Array(G); let pace = TEL ? 0.004 : 0.002, open = null, openAt = 0, busyPic = false; const spare = [], exact = new Float32Array(NMAX), waits = new Uint16Array(NMAX), HUNG = ['p', 'n1', 'texA', 'texN', 'phi', 'rad', 'tangle'], gA = new Float32Array(G), gP = new Float32Array(G), fell = new Uint8Array(NMAX); let cuts = 0; strands.waits = waits; strands.exact = exact;
   // The game trims a few ends by itself and then puts the clippings back as they were: what still waits from that trim must not fall later on either.
   fallen.saved = () => cuts; fallen.loaded = no => { for (const q of queue) if (q.no > no) q.quiet = true; };
+  const share = () => (TEL ? strands.count / hr.cap : 1);
   function freeze() {                                     // how everything hangs now
     const f = spare.pop() || { sim: Object.fromEntries(HUNG.map(k => [k, new Float32Array(sim[k].length)])) }; for (const k of HUNG) f.sim[k].set(sim[k]); f.shell = { C: shell.C.slice(), N: shell.N.slice(), stay: shell.stay ? shell.stay.slice() : null, shift: shell.shift }; f.headM = S.headM.clone(); return f;
   }
   const hang = f => { for (const k of HUNG) { const o = sim[k]; sim[k] = f.sim[k]; f.sim[k] = o; } for (const k in f.shell) { const o = shell[k]; shell[k] = f.shell[k]; f.shell[k] = o; } const m = S.headM; S.headM = f.headM; f.headM = m; };   // back in time; once more, and it is now again
   function work(limit) {
-    if (!queue.length || spent >= limit) return; const t = bill(); strands.e.s = -1;
+    if (!queue.length || spent >= limit) return; const t = open ?? bill(share()); strands.e.s = -1;
     while (queue.length && spent < limit) {
       const q = queue[0], R = q.R; if (q.hung) hang(q.hung); scissors(q.pic);
       for (; q.at < q.n && spent < limit; q.at++) {
-        const s = q.list[q.at], k = s * 4 + 3, g = strands.s0[s * 4], shown = strands.s0[k], old = exact[s]; waits[s]--; strands.s0[k] = old; const a = fray(passes(s, R, old), q.rag); if (a >= 0 && a < old - 2e-5) { snipOff(t, g, s, old, a, q.quiet ? 0 : 1, q.had); lkAt[s] = 0; }
+        const w = q.list[q.at], s = w < 0 ? ~w : w, k = s * 4 + 3, g = strands.s0[s * 4], shown = strands.s0[k], old = exact[s]; waits[s]--; strands.s0[k] = old; const a = fray(passes(s, w < 0 ? q.wide : R, old), q.rag); if (a >= 0 && a < old - 2e-5) { snipOff(t, g, s, old, a, q.quiet ? 0 : 1, q.had); lkAt[s] = 0; sure[s] = q.id; } else if (w < 0 && sure[s] === q.id) sure[s] = 0;
         const now = exact[s] = strands.s0[k], see = waits[s] ? Math.min(now, shown) : now; if (see !== shown || now !== old) t.changed.add(g); strands.s0[k] = see; if (!waits[s]) fell[s] = 0;
       }
       strands.hold(false); if (q.hung) hang(q.hung); if (q.at >= q.n) { queue.shift(); if (q.hung && !queue.some(o => o.hung === q.hung)) spare.push(q.hung); }
-    } epoch = 0; if (t.changed.size) settleBill(t, 1, false);
+    } epoch = 0; if (TEL && queue.length && ++openAt < 3) { open = t; return; }   // each bill makes the card work out all points and light again: on a phone every third picture will do
+    open = null; openAt = 0; if (t.changed.size) settleBill(t, 1, false);
   }
-  function finish() { if (queue.length) work(Infinity); pic++; spent = 0; }
-  function forget() { queue.length = 0; waits.fill(0); fell.fill(0); pic++; }   // other hair altogether
+  function finish() { if (queue.length) work(Infinity); flat.id++; pic++; spent = 0; }
+  function forget() { queue.length = 0; open = null; openAt = 0; flat.id++; waits.fill(0); fell.fill(0); pic++; }   // other hair altogether
   // Before anything moves: this picture's share of the work, and a copy of how it hangs now for what is left of it.
-  function beforeMove() { if (queue.length) { work(cutPic === pic ? WORK : WORK * 1.35); let f = null; for (const q of queue) if (!q.hung) q.hung = (f ??= freeze()); } pic++; }
+  function beforeMove() { if (queue.length) { const u = spent, t0 = performance.now(), most = clamp(BUDGET / pace, 500, 9000); if (!busyPic) work(Math.max(most, u + most * 0.4)); busyPic = true; const d = spent - u; if (d > 200) pace += (clamp((performance.now() - t0) / d, 2e-4, 0.03) - pace) * 0.2; let f = null; for (const q of queue) if (!q.hung) q.hung = (f ??= freeze()); } pic++; }
   // Where each guide passes the blade, for hairs that have to wait. The place counts, not only the height: beside the blade nothing is cut.
-  function guess(g, R) { const c = R.c, n = R.n, P = sim.p; gA[g] = -1; let d0 = 0; for (let i = 0; i < sim.live[g]; i++) { const k = (g * M + i) * 3, x = P[k] - c.x, y = P[k + 1] - c.y, z = P[k + 2] - c.z, d = x * n.x + y * n.y + z * n.z; if (i && (d < 0) !== (d0 < 0)) { const t = d0 / (d0 - d), X = x - (P[k] - P[k - 3]) * (1 - t), Y = y - (P[k + 1] - P[k - 2]) * (1 - t), Z = z - (P[k + 2] - P[k - 1]) * (1 - t); if (Math.abs(X * R.v.x + Y * R.v.y + Z * R.v.z) < R.hv) { gA[g] = sim.a[i - 1] + (sim.a[i] - sim.a[i - 1]) * t; gP[g] = X * R.u.x + Y * R.u.y + Z * R.u.z; return; } } d0 = d; } }
+  // gA: how far along the guide, gP: how far to the side of the middle of the blade, gE: how far one of its hairs can be from there.
+  function guess(g, R) { const c = R.c, n = R.n, P = sim.p; gA[g] = -1; let d0 = 0; for (let i = 0; i < sim.live[g]; i++) { const k = (g * M + i) * 3, x = P[k] - c.x, y = P[k + 1] - c.y, z = P[k + 2] - c.z, d = x * n.x + y * n.y + z * n.z; if (i && (d < 0) !== (d0 < 0)) { const t = d0 / (d0 - d), X = x - (P[k] - P[k - 3]) * (1 - t), Y = y - (P[k + 1] - P[k - 2]) * (1 - t), Z = z - (P[k + 2] - P[k - 1]) * (1 - t); if (Math.abs(X * R.v.x + Y * R.v.y + Z * R.v.z) < R.hv) { gA[g] = sim.a[i - 1] + (sim.a[i] - sim.a[i - 1]) * t; gP[g] = X * R.u.x + Y * R.u.y + Z * R.u.z; gE[g] = 0.008 + 1.3 * Math.max(sim.rad[g * M + i], sim.rad[g * M + i - 1]) + 0.013 * Math.min(1, sim.tangle[g * M + i]); return; } } d0 = d; } }
   function cut(blade, opt = {}) {
     const R = bladeOf(blade), sec = opt.section != null ? idOf(opt.section) : null, rag = blade.ragged ?? opt.ragged ?? 0; S.preview = 0; if (sec != null) finish(); if (sec != null && opt.even) {   // short hair between the fingers: every hair gets its length from its own root, however the lock is held
       scissors(); return shorten(S.sections.get(sec)?.guides ?? [], (s, old) => { const x = (strands.root[s * 3] - R.c.x) * R.u.x + (strands.root[s * 3 + 1] - R.c.y) * R.u.y + (strands.root[s * 3 + 2] - R.c.z) * R.u.z; if ((x < -R.hu && !opt.lo) || (x > R.hu && !opt.hi)) return -1; const a = opt.even * (0.965 + 0.055 * strands.rand[s * 6 + 3]); return a < old - 1e-3 ? a : -1; }); }
     let gs = bladeGuides(R); if (sec != null) gs = gs.filter(g => sim.sect[g] === sec);
     if (sec != null || opt.now) { if (opt.now) finish(); scissors(); return shorten(gs, (s, old) => fray(passes(s, R, old), rag)); }
-    cutPic = pic;   // all at once as long as this picture has time for it
+    { const d = R.c.dot(R.n); if (!(flat.n.dot(R.n) > 0.9995 && Math.abs(flat.d - d) < 0.002)) flat.id++; flat.n.copy(R.n); flat.d = d; }
     gs = gs.sort((a, b) => sim.leader[a] - sim.leader[b] || a - b);   // lock by lock, so that a lock falls as one
-    const t = bill(); let i = 0; if (!queue.length) { strands.e.s = -1; scissors(pic); for (; i < gs.length && spent < WORK; i++) { const g = gs[i]; for (let e = strands.start[g]; e < strands.start[g + 1]; e++) { const s = strands.list[e]; if (strands.flag[s]) continue; const old = strands.s0[s * 4 + 3], a = fray(passes(s, R, old), rag); if (a < 0 || a >= old - 2e-5) continue; snipOff(t, g, s, old, a, 1); lkAt[s] = 0; } } strands.hold(false); epoch = 0; }
-    if (i < gs.length) {
-      const list = []; gA.fill(-2); strands.e.s = -1; strands.hold(true); for (; i < gs.length; i++) { const g = gs[i]; for (let e = strands.start[g]; e < strands.start[g + 1]; e++) {
-        const s = strands.list[e]; if (strands.flag[s]) continue; const k = s * 4, old = strands.s0[k + 3]; if (!waits[s]) exact[s] = old; waits[s]++; list.push(s); if (gA[g] === -2) guess(g, R); if (gA[g] < 0) continue; const b = strands.s0[k + 1], c = strands.s0[k + 2]; if (gA[b] === -2) guess(b, R); if (gA[c] === -2) guess(c, R);
-        const wa = strands.s1[k] + 1e-3, wb = gA[b] >= 0 ? strands.s1[k + 1] : 0, wc = gA[c] >= 0 ? Math.max(0, 1 - strands.s1[k] - strands.s1[k + 1]) : 0, m = 1 / (wa + wb + wc); if (Math.abs((gP[g] * wa + gP[b] * wb + gP[c] * wc) * m) > R.hu) continue; const a = (gA[g] * wa + gA[b] * wb + gA[c] * wc) * m; if (a > old - 0.002) continue;
+    const t = bill(share()), id = flat.id, drawn = TEL ? hr.cap : NMAX, list = []; let E = 0; gA.fill(-2); strands.e.s = -1; strands.hold(true);
+    for (const g of gs) { guess(g, R); for (let e = strands.start[g]; e < strands.start[g + 1]; e++) {
+      const s = strands.list[e]; if (strands.flag[s] || sure[s] === id) continue; const k = s * 4, old = strands.s0[k + 3], b = strands.s0[k + 1], c = strands.s0[k + 2]; if (gA[b] === -2) guess(b, R); if (gA[c] === -2) guess(c, R);
+      const A = gA[g], B = gA[b], C = gA[c]; if (A < 0 && B < 0 && C < 0) continue; let a = -1, here = false;
+      if (A < 0) { if (s >= drawn || Math.min(B < 0 ? 9 : Math.abs(gP[b]) - gE[b], C < 0 ? 9 : Math.abs(gP[c]) - gE[c]) > R.hu) continue; }   // only its neighbours pass the blade: look
+      else {
+        const wa = strands.s1[k] + 1e-3, wb = B >= 0 ? strands.s1[k + 1] : 0, wc = C >= 0 ? Math.max(0, 1 - strands.s1[k] - strands.s1[k + 1]) : 0, m = 1 / (wa + wb + wc), off = Math.abs((gP[g] * wa + gP[b] * wb + gP[c] * wc) * m), x = gE[g]; a = (A * wa + B * wb + C * wc) * m;
+        if (off > R.hu + x || a > old + x) continue; here = off <= R.hu && a <= old - 0.002; if (x > E) E = x;
+      }
+      if (s >= drawn) { if (!here) continue; a = fray(a, rag); sure[s] = id; if (strands.s2[k + 3] < 10) strands.s2[k + 3] += 10; }
+      else { if (!waits[s]) exact[s] = old; waits[s]++; list.push(here ? ~s : s); if (!here) continue; sure[s] = id;
         // of every lock a few hairs fall at once, so that what is cut off never just vanishes; the others follow with their exact length
-        if (old - a > 0.003 && !fell[s]) { const L = sim.leader[g]; let q = t.groups.get(L); if (!q) t.groups.set(L, q = { n: 0, list: [] }); if (q.list.length < (spent < WORK + 3000 ? 6 : 2)) { strands.prep(s); q.list.push(pieceOf(s, a, old)); q.n += 2; fell[s] = 1; spent += 7; } }
-        strands.s0[k + 3] = Math.max(0.0008, a); t.changed.add(g); t.num++; t.sum += old - a; t.mx = Math.max(t.mx, old - a);
-      } } strands.hold(false); queue.push({ R, rag, list, n: list.length, at: 0, pic, hung: null, no: ++cuts, quiet: false, had: new Map([...t.groups].map(([L, q]) => [L, q.list.length])) }); spent += 0.02 * list.length; return settleBill(t, 1, true, gA);
-    } return settleBill(t);
+        if (old - a > 0.003 && !fell[s]) { const L = sim.leader[g]; let q = t.groups.get(L); if (!q) t.groups.set(L, q = { n: 0, list: [] }); if (q.list.length < (spent < 3000 ? 6 : 2)) { strands.prep(s); q.list.push(pieceOf(s, a, old)); q.n += 2; fell[s] = 1; spent += 7; } } }
+      strands.s0[k + 3] = Math.max(0.0008, a); t.changed.add(g); t.num++; t.sum += old - a; t.mx = Math.max(t.mx, old - a);
+    } } strands.hold(false); spent += 300 + 0.02 * list.length; if (!list.length) return settleBill(t, 1, true, gA);
+    const q = { R, wide: { ...R, hu: R.hu + E, hv: R.hv + E }, rag, list, n: list.length, at: 0, pic, hung: null, no: ++cuts, quiet: false, id, had: new Map([...t.groups].map(([L, q]) => [L, q.list.length])) };
+    if (t.num || queue.length) { queue.push(q); return settleBill(t, 1, true, gA); }
+    // nothing that would clearly come off, only ends that lie on the blade: look at once, so that the answer is right
+    strands.e.s = -1; scissors(); for (const w of list) { const s = w < 0 ? ~w : w, old = exact[s]; waits[s]--; const a = fray(passes(s, R, old), rag); if (a >= 0 && a < old - 2e-5) { snipOff(t, strands.s0[s * 4], s, old, a, 1); sure[s] = id; } } strands.hold(false); return settleBill(t);
   }
   // Thinning shears take weight out of the lengths. A stroke calls this every couple of centimetres, so every call takes a little: with 30 % one stroke
   // shortens about a fifth of the lock. Each hair goes once at most, in the lower two thirds of its length, and six out of ten always stay as they are.
@@ -699,7 +714,7 @@ export async function createHair({ renderer, scene, scalp, colliders = [], style
     if (S.dev) { const d = S.dev, f = Math.min(d.left, d.rate * dt); d.carry += f; d.left -= f; if (d.carry > 0.06 || d.left <= 0) { for (const e of d.list) pigment.develop(Math.floor(e / K), e % K, d.carry); d.carry = 0; shadeColour(); } if (d.left <= 0) S.dev = null; }
     if (S.heat || S.heatT) heatStep(dt); if (swings.size) swingStep(dt); follow(); if (S.T.stand < 0.9) { comeHome(); mend(); } twists.step(); sim.update(dt); if (S.foamOn) { const k = Math.floor(sim.time * 4); if (k !== S.slideK) { S.slideK = k; slideFoam(); } } const t1 = performance.now(), changed = S.forceUpload ? (sim.pack(), 'all') : sim.pack(); S.forceUpload = false; const t2 = performance.now(); if (S.preview && changed) hr.previewDirty = true; hr.u.uPrev.value += ((S.preview ? 1 : 0) - hr.u.uPrev.value) * Math.min(1, dt * 14); if (!S.preview && hr.u.uPrev.value < 0.02) hr.u.uPrev.value = 0;
     if (pigment.dirty) S.shadeOld = true; hr.update(S.headM, changed); if (++S.shadeAt > (S.shadeOld || S.dev ? 4 : 45)) { S.shadeOld = false; S.shadeAt = 0; shade.refresh(pigment, sim); } shade.mesh.matrix.copy(S.headM); shade.mesh.matrixWorldNeedsUpdate = true; stubble.update(S.headM); fallen.headInv = S.headI.elements; fallen.update(dt, S.chestM, S.chestI); if (S.foamOn || foamMesh.on || foamMesh.stage) { foamMesh.on ||= S.foamOn; foamMesh.update(sim, S.headM, changed || (!S.foamOn && foamMesh.on), S.foamOn); } drips.update(dt, sim, strands, S.headM, body, S.chestI); for (const s of S.sections.values()) if (s.mesh && s.local) { s.mesh.matrix.multiplyMatrices(S.headM, s.local); s.mesh.matrixWorldNeedsUpdate = true; }
-    const t3 = performance.now(); avg('sim', t1 - t0); avg('pack', t2 - t1); avg('gpuSubmit', t3 - t2); avg('total', t3 - t0); cpu.n++; spent = 0; pic++;
+    const t3 = performance.now(); avg('sim', t1 - t0); avg('pack', t2 - t1); avg('gpuSubmit', t3 - t2); avg('total', t3 - t0); cpu.n++; spent = 0; busyPic = false; pic++;
   }
   const med = a => { if (!a?.length) return null; const s = [...a].sort((x, y) => x - y); return { median: s[s.length >> 1], p95: s[Math.floor(s.length * 0.95)], n: s.length }; };
   const stats = () => ({ cpuMs: { simulate: cpu.sim, pack: cpu.pack, submit: cpu.gpuSubmit, total: cpu.total }, gpuMs: { draw: med(hr.gpu?.draw), prepare: med(hr.gpu?.sim) }, strands: hr.drawn ?? strands.count, strandsTotal: strands.count, guides: G, pointsPerStrand: S.T.P, triangles: (hr.drawn ?? 0) * (S.T.P - 1) * 2, awakeGuides: sim.awake, fallenLocks: fallen.locks, fallenStrands: fallen.n });

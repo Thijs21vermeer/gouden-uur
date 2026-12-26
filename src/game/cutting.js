@@ -9,7 +9,7 @@ import { CLIPS, styleRest } from './steps.js';
 import { open } from './cover.js';
 import { AANRAAK } from '../tel/telefoon.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SNAP = .032, BIG = .08, MUCH = .035, FAR = .08, STEP = .013, LIFT = .34, UP = new THREE.Vector3(0, 1, 0);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SNAP = .032, BIG = .08, MUCH = .035, FAR = .08, STEP = AANRAAK ? .02 : .013, LIFT = AANRAAK ? .26 : .34, UP = new THREE.Vector3(0, 1, 0);
 // Where a fringe of so many centimetres ends once it has fallen, in metres above the middle of her head. Measured on straight hair: it bends over the forehead, so this is not a straight line.
 const TEMPLE = .06, MIDDLE = .042, FRINGE = [[3, .048], [5, .034], [7.5, .022], [10, -.002], [13, -.033], [20, -.099]], fringeEnd = (cm, T = FRINGE) => { let i = 1; while (i < T.length - 1 && T[i][0] < cm) i++; const [a, b] = T[i - 1], [c, d] = T[i]; return b + (d - b) * (cm - a) / (c - a); };
 export class Cutting {
@@ -150,8 +150,8 @@ export class Cutting {
   // The lock comes up first, then the scissors go through it. Called every frame, also after letting go.
   update(dt) {
     const g = this.g, L = this.live; if (!L || L.mode === 'recht' || !L.pre) return; this.follow(L); dt = Math.min(dt, .05); const age = g.hair.clock - (L.clock ?? g.hair.clock); L.clock = g.hair.clock; L.t += L.done == null && L.t < LIFT ? age : dt; if (L.t >= LIFT && !L.up) { if (!g.hair.isUp(L.sec, L.dir) && (L.wait = (L.wait || 0) + age) < 1.2) { L.t = LIFT - .001; return; } L.up = true; } if (L.done != null) { L.done -= dt; if (L.done <= 0) g.endStroke(false); return; }
-    if (L.t < LIFT) return; if (!L.shown) { L.shown = true; g.hair.preview(L.pre); } g.props.bar(g.props.line, L.pre.a, L.pre.b); if (L.auto) L.want = Math.min(1, (L.want || 0) + dt * 2.4); if (!(L.want > 0)) return; L.sgn ||= 1;
-    if (L.want - L.f > .085 || (L.want === 1 && L.f < 1)) { const n = Math.min(1, L.f + .1), k = L.sgn > 0 ? [L.f, n] : [1 - n, 1 - L.f]; this.snip(this.liftBlade(k[0] - .01, k[1] + .01), L.sec, L.mode === 'laagjes' ? .022 : .003, L.even ? { even: L.len, lo: k[0] <= .001, hi: k[1] >= .999 } : null); L.f = n; const w = this.liftBlade(...(L.sgn > 0 ? [0, n] : [1 - n, 1])); g.props.bar(g.props.done, w.a, w.b); if (n >= 1) { g.hair.preview(null); if (L.auto) L.done = .35; } }
+    if (L.t < LIFT) return; if (!L.shown) { L.shown = true; g.hair.preview(L.pre); } g.props.bar(g.props.line, L.pre.a, L.pre.b); if (L.auto) L.want = Math.min(1, (L.want || 0) + dt * (AANRAAK ? 4 : 2.4)); if (!(L.want > 0)) return; L.sgn ||= 1;
+    if (L.want - L.f > .085 || (L.want === 1 && L.f < 1)) { const n = Math.min(1, L.f + .1), k = L.sgn > 0 ? [L.f, n] : [1 - n, 1 - L.f]; this.snip(this.liftBlade(k[0] - .01, k[1] + .01), L.sec, L.mode === 'laagjes' ? .022 : .003, L.even ? { even: L.len, lo: k[0] <= .001, hi: k[1] >= .999 } : null); L.f = n; const w = this.liftBlade(...(L.sgn > 0 ? [0, n] : [1 - n, 1])); g.props.bar(g.props.done, w.a, w.b); if (n >= 1) { g.hair.preview(null); if (L.auto) L.done = AANRAAK ? .2 : .35; } }
   }
   // let go before the lock was through? Then the game finishes it.
   busy() { const L = this.live; if (!L || L.mode === 'recht' || L.seek || L.done <= 0) return false; if (L.f >= 1) { if (L.done == null) L.done = .3; } L.auto = true; return true; }
@@ -163,7 +163,7 @@ export class Cutting {
     if (L.beside) { if (!c.hit || c.hit.near) return; const s = g.s; [s.lineY, s.below0, s.sides0, s.sidesNow] = L.was; this.live = null; this.start(c); return; }
     if (!L.aside) { const x = Math.abs(c.sx - L.sx), y = Math.abs(c.sy - L.sy); L.far = Math.max(L.far || 0, x, y); if (x < 5 || y > x * 1.7) return; L.aside = true; }
     const du = V().copy(p).sub(L.last); const l = du.length(); g.props.bar(g.props.line, p.clone().addScaledVector(L.d, -.05), p.clone().addScaledVector(L.d, .05));
-    if (l < STEP) return; const k = Math.min(6, Math.floor(l / STEP)); for (let i = 0; i < k; i++) { const a = L.last.clone(), b = i === k - 1 ? p.clone() : a.clone().addScaledVector(du, 1 / k); const e = V().copy(b).sub(a).normalize().multiplyScalar(.0025); const r = this.snip(this.blade(a.clone().sub(e), b.clone().add(e), c.fwd)); L.last.copy(b); L.dist = (L.dist || 0) + a.distanceTo(b); if (r.n) this.sector(b); }
+    L.tip = p; if (l < STEP) return; const k = Math.min(6, Math.floor(l / STEP)); for (let i = 0; i < k; i++) { const a = L.last.clone(), b = i === k - 1 ? p.clone() : a.clone().addScaledVector(du, 1 / k); const e = V().copy(b).sub(a).normalize().multiplyScalar(.0025); const r = this.snip(this.blade(a.clone().sub(e), b.clone().add(e), c.fwd)); L.last.copy(b); L.dist = (L.dist || 0) + a.distanceTo(b); if (r.n) this.sector(b); }
   }
   tiltFrom(p, L) { const a = this.st.hoek * Math.PI / 180; if (!a) return L.y; const u = (p.x - L.o.x) * L.right.x + (p.z - L.o.z) * L.right.z; return L.o.y + Math.tan(a) * u; }
   sector(p) { this.g.s.sectors[this.side(p)] = p.y; }
@@ -220,6 +220,8 @@ export class Cutting {
   end(c) {
     const g = this.g, s = g.s, L = this.live; if (!L) return 0; if (L.beside) this.warned = null;
     if (L.mode === 'recht' && !L.cut && c && L.snap && !(L.far > 12) && g.task !== CLIPS) { const p = L.o, a = p.clone().addScaledVector(L.d, -.011), b = p.clone().addScaledVector(L.d, .011); if (this.snip(this.blade(a, b, c.fwd)).n) this.sector(p); L.dist = .02; }
+    // the last bit of the stroke, shorter than one snip, belongs to it as well
+    if (L.mode === 'recht' && c && L.tip && L.tip.distanceTo(L.last) > .004) { const a = L.last.clone(), b = L.tip; if (this.snip(this.blade(a, b, c.fwd)).n) this.sector(b); L.dist = (L.dist || 0) + a.distanceTo(b); L.last.copy(b); }
     if (L.sec != null) { g.hair.preview(null); g.hair.release(L.sec); if (L.mode === 'pony' && L.n) { g.hair.fringeForward(); for (const w of [.55, 1.05]) g.later(w, () => { if (s === g.s && !this.live && s.n.fringe) { g.hair.fringeForward(); if (w < 1) g.sfx('comb_smooth', .4); else g.saveSoon(); } });   // once the lock has come down: comb it over her forehead, where a fringe belongs
       if (g.who.spring) { const y = this.fringeY(), tilt = this.st.hoek * Math.PI / 180; for (const w of [1.1, 2.4]) g.later(w, () => { if (s === g.s && !g.stroke && s.n.fringe) this.faceFree(y, tilt); }); } } else this.fall(L); }
     this.live = null; g.props.done.visible = g.props.line.visible = false; this.pt = 0; if (!L.n && L.mode === 'laagjes' && L.cut && s.n.layers) { this.layered(L.at); g.nudge('hasLayers'); return 0; }   // this lock came along with the one next to it: its side is done

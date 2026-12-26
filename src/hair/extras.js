@@ -69,7 +69,7 @@ export class Fallen {
   // state 0 falling, 1 lying on the cape or body (moves with the chair), 2 on the floor, 3 being swept
   update(dt, chest, chestInv) { if (!this.locks) return; const n = clamp(Math.ceil(dt / 0.024), 1, 3), h = Math.min(dt, 0.1) / n; for (let i = 0; i < n && this.locks; i++) this.step(h, chest, chestInv); }
   step(dt, chest, chestInv) {
-    const st = this.st, lk = this.lk, e = chest.elements, v = Fallen.v, q = Fallen.q, q2 = Fallen.q2, n = Fallen.n; let moved = this.sweepT > 0; this.beat = (this.beat + 1) % 12; this.turns = clamp(Math.ceil(this.busy / 1300), 1, 4); this.busy = 0;
+    const st = this.st, lk = this.lk, e = chest.elements, v = Fallen.v, q = Fallen.q, q2 = Fallen.q2, n = Fallen.n; let moved = this.sweepT > 0; this.beat = (this.beat + 1) % 12; this.turns = clamp(Math.ceil(this.busy / (TEL ? 600 : 1300)), 1, 4); this.busy = 0;
     const turn = this.lastChest ? (this.delta.copy(chest).multiply(this.lastInv), this.delta) : (this.delta = new THREE.Matrix4(), this.lastChest = new THREE.Matrix4(), this.lastInv = new THREE.Matrix4(), this.delta), turned = !chest.equals(this.lastChest); this.stir = turned ? 0.01 : 0; this.lastChest.copy(chest); this.lastInv.copy(chest).invert();
     const seat = this.still, stayed = seat && turned ? (this.lastSeat ? (this.moveS ??= new THREE.Matrix4()).copy(seat).multiply(this.lastSeat) : null) : null; if (seat) (this.lastSeat ??= new THREE.Matrix4()).copy(seat).invert();
     for (let L = 0; L < this.locks; L++) {

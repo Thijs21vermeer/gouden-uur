@@ -1,7 +1,7 @@
 // Loads the parts made by the others. If one is missing or fails, its mock from test/game takes over; if that fails too, a silent stub.
 // Force mocks for testing with ?mock=hair,look,audio or ?mock=1.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from '../look/uitpak.js';
 import { standInScalp, standInColliders } from './standin.js';
 
 const q = new URLSearchParams(location.search), want = (q.get('mock') || '').split(',');

@@ -1,3 +1,4 @@
+import { unzip } from '../look/uitpak.js';
 import * as THREE from 'three';
 import { loadHandFile, shapeHand, normalsOf } from './model.js';
 import { AANRAAK } from '../tel/telefoon.js';
@@ -29,7 +30,7 @@ const kits = new WeakMap();       // per renderer: the folds in the rubber on th
 /** The same numbers in a shape of its own. A shape that was drawn holds on to its renderer; this one goes with the gloves. */
 const own = g => { const o = new THREE.BufferGeometry(); o.setIndex(g.index); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.boundingSphere = g.boundingSphere; return o; };
 async function loadShape(onProgress) {
-  try { const r = await fetch(BIN); if (r.ok) { const s = readGlove(await r.arrayBuffer()); if (s) return s; } } catch (e) { console.warn('glove.bin:', e.message); }
+  try { const r = await fetch(BIN); if (r.ok) { const s = readGlove(await unzip(await r.arrayBuffer())); if (s) return s; } } catch (e) { console.warn('glove.bin:', e.message); }
   return gloveShape(await loadHandFile(FILE, onProgress));
 }
 export function gloveShape(file) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader, unzip } from './uitpak.js';
 import { squeeze, rest, first } from './bc7.js';
 import { AANRAAK } from '../tel/telefoon.js';
 
@@ -15,8 +15,6 @@ const book = new WeakMap();                    // the source of a texture, share
 const SMALL = !new URLSearchParams(globalThis.location?.search || '').has('ruw');   // ?ruw: as they are, to compare
 const AT_ONCE = AANRAAK ? 3 : 8, ROOM = 48e6;  // pictures being unpacked at the same time (one of 2048 takes 16 MB, and a phone has little room); bytes on their way to the card before we wait for it
 
-/** The big files of the clients are gzipped in a release (app/uitgave.py); the working folder has them as they are. */
-const unzip = async b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
 
 /**
  * Files that are asked for before their turn, so that they are here when somebody needs them: still as they are in the file, and for one time. With a long line (the page on the internet) that saves most of
