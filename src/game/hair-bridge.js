@@ -130,6 +130,7 @@ export function makeHair(hair, scalp, warn = () => {}) {
     floorHair() { const at = B.lying(); if (!at) return null; if (!at.length) return { n: 0 }; const b = new Float64Array(12), dir = p => (Math.round(Math.atan2(p.x, p.z) / (Math.PI / 6)) + 12) % 12, sum = q => b[q] + b[(q + 1) % 12] + b[(q + 11) % 12]; for (const p of at) b[dir(p)]++; let m = 0; for (let q = 1; q < 12; q++) if (sum(q) > sum(m)) m = q; let x = 0, z = 0, c = 0; for (const p of at) if (Math.min((dir(p) - m + 12) % 12, (m - dir(p) + 12) % 12) < 2) { x += p.x; z += p.z; c++; } return { n: at.length, x: x / c, z: z / c }; },
     // The cape comes off: what lay on it, or stopped halfway down it, falls on. A function of the hair module goes first when there is one.
     shakeOff() { if (typeof hair?.shakeOff === 'function') call('shakeOff'); },
+    clippersReady() { if (typeof hair?.clippersReady === 'function') call('clippersReady'); },
     // average colour of only the hair that was dyed or bleached, or null when that cannot be read
     tone(base) {
       try {

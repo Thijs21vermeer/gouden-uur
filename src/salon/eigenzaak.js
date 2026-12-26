@@ -45,7 +45,7 @@ export class EigenZaak {
   }
   /** The computer took the picture away (sleep, too little memory): build the salon again, at most once in a while. */
   async opnieuw(Z) { while (this.stilte && this.Z === Z) await new Promise(r => setTimeout(r, 300)); if (this.Z !== Z) return; const at = performance.now(); if (at - (this.laatst || -1e9) < 30000) { this.shut(); return this.weg(); } this.laatst = at; this.shut(); await this.binnen(); }
-  shut() { if (!this.Z) return; this.S?.hud(false); const Z = this.Z; this.Z = null; this.door.canvas(Z.close()); }
+  shut() { if (!this.Z) return; this.S?.hud(false); const Z = this.Z; this.Z = null; this.door.canvas(Z.close()); return Z.weggeruimd; }
   /** A page over the salon: walking stands still behind it. */
   async stil(f) { if (this.stilte) return; this.stilte = true; const Z = this.Z; Z?.rust?.(true); this.S.hud(false); try { return await f(); } finally { this.stilte = false; if (this.Z === Z && Z) { Z.rust?.(false); this.S.hud(true); } } }
 
@@ -57,8 +57,8 @@ export class EigenZaak {
    * then the page is opened anew first, which gives back everything there is, and it goes on from there by itself.
    */
   async erheen(who, first, mine) {
-    const kinds = mine?.kinds?.filter(k => this.kinds.includes(k)) || [first]; first ||= kinds[0]; this.C.zet(who.id, 'bezig'); await this.C.bewaar(); const liep = !!this.Z; if (liep) this.pages.coming(t('come.in', { name: who.name }), 0.01); this.shut();
-    if (AANRAAK && liep) { if (draad.krap) { draad.zet({ eigen: true, id: who.id, kind: first, fase: 'overstap' }); return draad.opnieuw(); } await new Promise(r => setTimeout(r, 450)); }
+    const kinds = mine?.kinds?.filter(k => this.kinds.includes(k)) || [first]; first ||= kinds[0]; this.C.zet(who.id, 'bezig'); await this.C.bewaar(); const liep = !!this.Z; if (liep) this.pages.coming(t('come.in', { name: who.name }), 0.01); const weg = this.shut();
+    if (AANRAAK && liep) { if (draad.krap) { draad.zet({ eigen: true, id: who.id, kind: first, fase: 'overstap' }); return draad.opnieuw(); } await weg; }
     this.door.sit(who, { zaak: { kinds, first } });
   }
   /** Her hair as it is now, light enough to walk with. Only for today: the next time she comes in as she is. */

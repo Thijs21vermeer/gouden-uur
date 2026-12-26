@@ -1,6 +1,7 @@
 // The camera for work on her face and hands. It stands in the frame of the station and not of the room: az 0, el 0 looks
 // straight at her face, whether she sits or lies back, and up in the picture is up on her face. From 1.1 m down to 4 cm.
 // It takes the place of CameraRig (cameras.js) while it is on; any call of rig.setStop gives the picture back to that one.
+// It only moves because the player does something: go() follows a click, orbit() and zoom() a drag. In between it keeps its place to her: when she moves, it moves along, so that what is worked on stays where it is in the picture.
 //   view = { at: point (world) or () => point, az, el (degrees), dist (metres), fov, roll }
 import * as THREE from 'three';
 import { clamp, damp, minJerk } from './util.js';
@@ -24,9 +25,14 @@ export class CloseCam {
     }
     to.az = this.s.az + wrap(to.az - this.s.az); if (!(seconds > 0)) { Object.assign(this.s, to, { at: to.at.clone() }); this.settle(to); return; } this.move = { from: { ...this.s, at: this.s.at.clone() }, to, t: 0, T: Math.max(seconds, Math.abs(to.az - this.s.az) * 0.3) };
   }
-  settle(to) { this.g = { ...to, at: to.at.clone() }; this.move = null; }
-  get moving() { return !!this.move; }
-  take() { if (this.move) this.settle({ ...this.s, live: this.move.to.live }); }
+  settle(to) { this.g = { ...to, at: to.at.clone(), last: null }; this.move = null; }
+  /** On its way: after a click, or gliding out after a drag. */
+  get moving() { const s = this.s, g = this.g; return !!this.move || (this.on && (Math.abs(s.az - g.az) + Math.abs(s.el - g.el) > 0.003 || Math.abs(s.dist / g.dist - 1) > 0.004 || Math.abs(s.fov - g.fov) > 0.05 || s.at.distanceTo(g.at) > g.dist * 0.002)); }
+  take() { if (this.move) { const b = this.move.to, at = b.at; this.settle({ ...this.s, live: b.live, soft: 0.3 }); this.g.at.copy(at); } }
+  /** Somebody wants to work: the rest of the way in a moment. */
+  hurry(sec = 0.2) { const m = this.move; this.g.soft = 0; if (m && m.T - m.t > sec) { m.from = { ...this.s, at: this.s.at.clone() }; m.t = 0; m.T = sec; } }
+  /** The work begins: from here on nothing of the way is left. */
+  halt() { const s = this.s; this.settle({ ...this.g, az: s.az, el: s.el, dist: s.dist, fov: s.fov, at: s.at, live: (this.move?.to || this.g).live }); }
   orbit(dx, dy) { this.take(); const slow = clamp(this.g.dist / 0.5, 0.25, 1); this.g.az = clamp(this.g.az - dx * slow, -this.limit.az * D, this.limit.az * D); this.g.el = clamp(this.g.el + dy * slow, this.limit.el[0] * D, this.limit.el[1] * D); }
   zoom(d) { this.take(); this.g.dist = clamp(this.g.dist * Math.exp(clamp(d, -1, 1)), this.limit.min, this.limit.max); }
   /**
@@ -42,10 +48,10 @@ export class CloseCam {
     const P = this.pin, p = P.f(), c = this.cam, M = c.matrixWorld; if (!p) return; const r = V().setFromMatrixColumn(M, 0), u = V().setFromMatrixColumn(M, 1), v = p.clone().sub(c.position), z = -v.dot(V().setFromMatrixColumn(M, 2)), h = z * Math.tan(c.fov * D / 2);
     P.shift.copy(r).multiplyScalar(v.dot(r) - P.x * h * aspect).addScaledVector(u, v.dot(u) - P.y * h); s.at.add(P.shift); if (!this.move) this.g.at.add(P.shift); this.place(c, s, aspect);
   }
-  update(dt, { hold = false } = {}) {
+  update(dt) {
     const s = this.s, m = this.move, pin = this.pin;
     if (m) { m.t += dt; const k = minJerk(m.t / m.T), a = m.from, b = m.to; if (b.live && !pin) { const p = b.live(); if (p) b.at.lerp(p, 1 - Math.exp(-dt / 0.25)); } s.at.lerpVectors(a.at, b.at, k); for (const n of ['az', 'el', 'fov']) s[n] = a[n] + (b[n] - a[n]) * k; s.dist = Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * k); if (m.t >= m.T) this.settle(b); }
-    else { const g = this.g; if (g.live && !pin) { const p = g.live(); if (p) g.at.lerp(p, 1 - Math.exp(-dt / (hold ? 1.2 : 0.4))); } s.at.lerp(g.at, 1 - Math.exp(-dt / 0.10)); s.az = damp(s.az, g.az, 0.07, dt); s.el = damp(s.el, g.el, 0.07, dt); s.dist = damp(s.dist, g.dist, 0.10, dt); s.fov = damp(s.fov, g.fov, 0.12, dt); }
+    else { const g = this.g, p = g.live?.(); if (p) { if (g.last && !pin) { const d = this.u.copy(p).sub(g.last); g.at.add(d); s.at.add(d); } (g.last ||= V()).copy(p); } s.at.lerp(g.at, 1 - Math.exp(-dt / (g.soft || 0.10))); s.az = damp(s.az, g.az, 0.07, dt); s.el = damp(s.el, g.el, 0.07, dt); s.dist = damp(s.dist, g.dist, 0.10, dt); s.fov = damp(s.fov, g.fov, 0.12, dt); }
     this.place(this.cam, s, this.rig.aspect); if (pin) this.hold(s, this.rig.aspect);
   }
   place(cam, s, aspect) {

@@ -1,4 +1,5 @@
 // Hair types and the natural fall of each guide strand before any styling.
+import { AANRAAK } from '../tel/telefoon.js';
 import { clamp, lerp, smooth, noise3, hash1 } from './math.js';
 import { toPart, along, BROW, SOFT } from './way.js';
 import { standGuide, gripOf } from './stand.js';
@@ -12,6 +13,9 @@ export const TYPES = {
   curly:    { q: 0.93, omega: 132, flat: 1, coh: 0.985, rib: 0.6, deep: [3, 0.7], sway: 0.006, tie: 0.028, arch: 1, clump: 0.5, lock: 0.94, lockR: 0.0012, ramp: 0.008, lockSize: 0.0135, gather: 0.88, hem: 0.2, frizz: 0.0010, P: 88, N: 21000, pow: 1, bend: 0.075, lam: 0.055, stand: 0.36, lay: 0.17, load: 0.5, width: 1.18, length: 0.46, gloss: 0.34, sheen: 0.38 },
   coily:    { q: 0.92, omega: 345, flat: 1, coh: 0.93, clump: 0.5, lock: 0.70, lockR: 0.0014, ramp: 0.006, lockSize: 0.0066, gather: 0.25, wander: 0.20, edge: 0.45, hem: 0, frizz: 0.0014, P: 108, N: 18000, pow: 1, bend: 0.6, lam: 0.5, stand: 1, lay: 0.1, load: 0.2, width: 1.5, length: 0.26, gloss: 0.10, sheen: 0.7 },
 };
+
+// A phone: fewer points along a hair, for they lie closer together there than the eye can tell apart.
+if (AANRAAK) for (const [k, P] of [['straight', 28], ['wavy', 28], ['curly', 64], ['coily', 76]]) TYPES[k].P = P;
 
 // Direction in which hair grows and falls: away from the parting, sideways and down, off the face in front.
 export function flowAt(x, y, z, nx, ny, nz, part, c, out, zone, style) {

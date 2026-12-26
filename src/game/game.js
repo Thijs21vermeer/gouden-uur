@@ -167,11 +167,12 @@ export class Game {
   }
   // The golden line has to be within reach. When it hides behind the tray or the bar, or outside the picture, the camera brings it back:
   // first by moving up or down, and when that is not enough by showing all of her hair again, from the same side.
-  // Not when she turned the view herself: then it stays where she put it, until she takes a tool or changes a setting.
+  // Only just after a click, on a tool, a setting or the button in the bar. After a stroke the camera stays: then the bar has a button for it (offer). And not when she turned the view herself: then it stays where she put it.
   sight(dt) {
-    const rig = this.L._?.rig, K = this.cutting, m = this.tool === 'schaar' && (K.tag ? K.mid : K.brow?.m); if (!m || !rig?.goal || !this.ui.band || this.stroke || this.waiting || this.revealing || this.onFloor || this.mine || rig.move || this.ui.turning || this.ui.input?.mode) { this.lostFor = 0; return; }
+    const rig = this.L._?.rig, K = this.cutting, m = this.tool === 'schaar' && (K.tag ? K.mid : K.brow?.m); if (!m || !rig?.goal || !this.ui.band || this.stroke || this.waiting || this.revealing || this.onFloor || this.mine || rig.move || this.ui.turning || this.ui.input?.mode) { this.lostFor = 0; if (!m || this.mine) this.lijnWeg = false; return; }
     this.lostFor = (this.lostFor || 0) + dt; if (this.t < (this.sightAt || 0)) return; this.sightAt = this.t + .12;
-    const u = innerHeight, B = this.ui.band(), cam = this.camera, p = V().copy(m).project(cam), y = (1 - p.y) / 2 * u, aside = p.z > 1 || Math.abs(p.x) > .92; if (!aside && y < B.low - 10 && y > B.top + 10) { this.lostFor = this.sightN = 0; return; }
+    const u = innerHeight, B = this.ui.band(), cam = this.camera, p = V().copy(m).project(cam), y = (1 - p.y) / 2 * u, aside = p.z > 1 || Math.abs(p.x) > .92; if (!aside && y < B.low - 10 && y > B.top + 10) { this.lostFor = this.sightN = 0; this.lijnWeg = false; return; }
+    if (this.t - (this.klikAt ?? -9) > 3) { if (this.lostFor > .8) this.lijnWeg = true; return; }
     if (this.lostFor < .5 || (this.sightN || 0) > 4) return; this.lostFor = 0; const n = this.sightN = (this.sightN || 0) + 1, sec = this.prefs.calm ? .35 : .7;
     if (n === 1 && !aside) { const room = (B.low - B.top) * .14, want = y > u / 2 ? B.low - room : B.top + room, z = V().copy(m).sub(cam.position).dot(cam.getWorldDirection(V())), look = rig.goal.look.clone(); look.y -= (y - want) * 2 / u * z * Math.tan(cam.fov * Math.PI / 360) / Math.max(.4, Math.cos(rig.goal.el)); if (Math.abs(look.y) < .4) { rig.go({ ...rig.goal, look }, sec); return; } }
     if (!WHOLE[this.stop]) this.stop = 'whole'; this.lookWhole(sec, rig.goal.az);
@@ -189,14 +190,14 @@ export class Game {
   // ---- tools ----
   setTool(id) {
     if (id && id === this.tool) return this.keepTool(id); if (id && this.task?.ready?.(this.s) && id !== this.task.tool) this.task.close(this.s); const old = TOOLS[this.tool]; this.endStroke(true); if (old) { this.cutting.drop(); this.twists.drop(); old.onDrop?.(this); this.quiet(); }
-    this.tool = id; this.mine = false; const d = TOOLS[id]; this.ui.setTool(id); this.still = 0; try { d?.model ? this.L.tools?.show(d.model) : this.L.tools?.hide(); } catch (e) { this.warn('tools.show', e); }
-    if (!d) return; if (!this.quietPick) { this.choseAt = this.t; this.sfx('ui_tap', .5); } d.onPick?.(this); if (!this.quietPick && ['kam', 'borstel', 'vingers'].includes(id) && !this.who.curls && !this.s.combTip && !this.s.tangles.some(k => k.v > 0)) { this.s.combTip = true; this.nudge('combAny'); } const k = this.task; if (k && k.tool === id && k.set) Object.entries(k.set).forEach(([a, b]) => { if (this.s.set[id][a] !== b) this.setting(a, b); }); this.past = null; if (k && k.tool === id && this.lastTask !== undefined && (this.due?.id === k.id || this.lastTask?.id !== k.id)) { this.due = null; this.took = k.id; if (k.cam) { this.view(k.cam, 1.1); if (d.group === 'knippen') this.hold(); } }
+    this.tool = id; this.mine = false; this.klikAt = this.t; const d = TOOLS[id]; this.ui.setTool(id); this.still = 0; try { d?.model ? this.L.tools?.show(d.model) : this.L.tools?.hide(); } catch (e) { this.warn('tools.show', e); }
+    if (!d) return; if (id === 'tondeuse') this.hair.clippersReady?.(); if (!this.quietPick) { this.choseAt = this.t; this.sfx('ui_tap', .5); } d.onPick?.(this); if (!this.quietPick && ['kam', 'borstel', 'vingers'].includes(id) && !this.who.curls && !this.s.combTip && !this.s.tangles.some(k => k.v > 0)) { this.s.combTip = true; this.nudge('combAny'); } const k = this.task; if (k && k.tool === id && k.set) Object.entries(k.set).forEach(([a, b]) => { if (this.s.set[id][a] !== b) this.setting(a, b); }); this.past = null; if (k && k.tool === id && this.lastTask !== undefined && (this.due?.id === k.id || this.lastTask?.id !== k.id)) { this.due = null; this.took = k.id; if (k.cam) { this.view(k.cam, 1.1); if (d.group === 'knippen') this.hold(); } }
     if (id === 'schaar') { if (this.s.guide == null) this.cutting.wishGuide(); this.cutting.setChanged('soort'); } if (d.gesture !== 'none' && this.prefs.help && !this.prefs.seen[id]) this.ui.hint(id, d.gesture); else if (this.prefs.help && ((id === 'kom' && !(C.parts(this.s.bowl) && this.s.bowl.stirred > .05)) || (id === 'wekker' && !this.s.dye.waited))) this.ui.hint(id, 'tap'); else this.ui.hint(null);
   }
   // A tap on the tool that is in her hand already leaves it there; only its settings come back when they were closed. Another tool or Escape puts it down.
   keepTool(id) { if (this.due && this.due.tool === id) return this.takeOn(); if (this.ui.panel.hidden) this.ui.buildPanel(id); }
   // `picked`: the player pressed the button of this choice, also when it was chosen already: then the view for it comes back
-  setting(k, v, id = this.tool, picked) { this.mine = false; const d = TOOLS[id]?.set?.[k]; if (!d || (d.needs && !this.who[d.needs])) return; if (d.min != null) v = clamp(Math.round((v - d.min) / d.step) * d.step + d.min, d.min, d.max); if (this.s.set[id][k] === v) { if (picked && d.of) TOOLS[id].onSet?.(this, k, v); return; } this.s.set[id][k] = v; TOOLS[id].onSet?.(this, k, v); this.ui.refreshPanel(); }
+  setting(k, v, id = this.tool, picked) { this.mine = false; this.klikAt = this.t; const d = TOOLS[id]?.set?.[k]; if (!d || (d.needs && !this.who[d.needs])) return; if (d.min != null) v = clamp(Math.round((v - d.min) / d.step) * d.step + d.min, d.min, d.max); if (this.s.set[id][k] === v) { if (picked && d.of) TOOLS[id].onSet?.(this, k, v); return; } this.s.set[id][k] = v; TOOLS[id].onSet?.(this, k, v); this.ui.refreshPanel(); }
   wheel(dir) { const id = this.tool, k = id && mainOf(id, this.s.set[id]), d = TOOLS[id]?.set?.[k]; if (!d) return false; const v = this.s.set[id][k]; if (d.of) { const i = clamp(d.of.indexOf(d.near ? d.near(v) : v) + dir, 0, d.of.length - 1); this.setting(k, d.of[i]); } else this.setting(k, v + dir * d.step); this.ui.flashMain(); return true; }
   // The game itself changed what the next stroke does (another way of cutting, another view): a stroke that was already on its way must not do that. input.js waits for this moment and for a new press.
   hold(sec = 1.5) { this.holdTill = Math.max(this.holdTill || 0, this.t + sec); }
@@ -239,7 +240,10 @@ export class Game {
   get around() { const k = this.free ? null : this.task, to = k && !this.twists.auto ? this.cutting.left() : null; if (!to?.length) return 0; const a = this.cutting.turnTo(to); return Math.abs(a) > (this.spotFull ? .36 : .75) ? Math.round(a / (Math.PI / 4)) : 0; }
   /** { text, run } for the button in the bar, or null. */
   offer() {
-    const k = this.free ? null : this.task, W = this.twists; if (this.free || this.waiting || this.revealing || this.asleep) return null;
+    const k = this.free ? null : this.task, W = this.twists; if (this.waiting || this.revealing || this.asleep) return null;
+    if (this.lijnWeg && this.tool === 'schaar') return { text: t('ui.toLine'), run: () => { this.lijnWeg = false; this.klikAt = this.t; this.sightN = 0; this.lostFor = .5; } };
+    if (this.elders && this.onFloor) return { text: t('ui.toRest'), run: () => { this.elders = false; this.aimFloor(this.hair.floorHair()); } };
+    if (this.free) return null;
     if (this.restIn) return { text: t('ui.twistIn'), run: () => W.rest('in') }; if (this.restOut) return { text: t('ui.twistOut'), run: () => W.rest('out') }; if (!k) return null;
     if (this.due?.id === k.id && k.tool && k.tool === this.tool && (k.cam || this.wants(k).length)) return { text: t('ui.' + ({ laag: 'toLaag', pony: 'toPony' }[k.id] || 'toNext')), run: () => this.takeOn() };
     if (k === CLIPS) return this.s.clips.some(c => c.p && this.ui.input?.clipSeen(c)) ? null : { text: t('ui.toClip'), run: () => this.showClip() };
@@ -278,7 +282,7 @@ export class Game {
   feelHair() { const s = this.s; this.feelAt = this.t + .25; this.air(); if ((this.kapN = (this.kapN || 0) + 1) % 2 && this.wishOf.stijl && !this.free) s.kap = kapsel(this, this.wishOf); const w = this.hair.now().wet; if (w == null) return; s.wet = w; if (w > .5 && this.stroke && s.prog.fohn && !['fohn', 'rondeborstel', 'diffuser'].includes(this.tool)) { delete s.prog.fohn; delete s.cover.fohn; } }
   freshness(key, p) { const c = this.s.cells[key] ||= {}, k = [p.x, p.y, p.z].map(v => Math.round(v / .04)).join(); const n = c[k] || 0; c[k] = n + 1; return n === 0 ? 1 : n < 3 ? .5 : 0; }
   taskDone(k) {
-    const s = this.s; if (k.id === 'nat') { this.hair.all('wet'); s.wet = 1; } if (k.id === 'uitspoelen') { s.foam = 0; this.hair.all('rinse'); } if (k.id === 'uitspoelen2') { s.cond = 0; s.condRinse = false; this.hair.all('rinse'); } if (k.id === 'handdoek') { this.hair.all('towel'); s.wet = Math.min(s.wet, .55); } if (k.id === 'fohn' || k.id === 'diffuus') { this.hair.all('dry'); s.wet = 0; if (k.id === 'diffuus') { this.guest.on('dried'); this.pressed(.5); } } if (k.id === 'handdoek') this.pressed(.62); if (k.id === 'los') this.twists.rest('out'); if (k.id === 'omrond') this.shape.finish(); if (k.id === 'rondom') this.cutting.tidy(); if (k.id === 'vegen') { this.hair.sweep(null, 9); s.floor = 0; }
+    const s = this.s; if (k.id === 'nat') { this.hair.all('wet'); s.wet = 1; } if (k.id === 'uitspoelen') { s.foam = 0; this.hair.all('rinse'); } if (k.id === 'uitspoelen2') { s.cond = 0; s.condRinse = false; this.hair.all('rinse'); } if (k.id === 'handdoek') { this.hair.all('towel'); s.wet = Math.min(s.wet, .55); } if (k.id === 'fohn' || k.id === 'diffuus') { this.hair.all('dry'); s.wet = 0; if (k.id === 'diffuus') { this.guest.on('dried'); this.pressed(.5); } } if (k.id === 'handdoek') this.pressed(.62); if (k.id === 'los') this.twists.rest('out', true);   /* the rest comes loose without walking round her */ if (k.id === 'omrond') this.shape.finish(); if (k.id === 'rondom') this.cutting.tidy(); if (k.id === 'vegen') { this.hair.sweep(null, 9); s.floor = 0; }
     if (k.id === 'smeren' && this.allOver()) { if (s.dye.multi) { const b = s.bowl, bl = C.bleachLevel(b); this.hair.fillBare(C.pigment(b) > 0 ? C.mix(b, false) : null, bl, bl > .05 ? .4 : .7); } else this.fillPaint(); }
     if (k.id === 'ontwar') this.guest.on('tanglesGone'); if (k.id === 'fohn' && !this.who.curls) s.tangles.forEach(t => { t.v = 0; }); if (k.id === 'kleurspoel') this.colourResult();
     this.sfx('ui_done', .5); this.ui.taskDone(k);
@@ -394,10 +398,10 @@ export class Game {
   }
   // stand on the side where most of the hair lies, and look down at it
   aimFloor(F) { const rig = this.L._?.rig, sec = this.prefs.calm ? .35 : .9; if (!F?.n || !rig?.go) return false; try { rig.setStop('back', sec); rig.go({ ...rig.goal, az: Math.atan2(F.x, F.z) + .3, el: .72, fov: 38, ax: 0, ay: 0, dist: 1.5, look: V(F.x * 1.1, -1.2, F.z * 1.1) }, sec); return true; } catch (e) { this.warn('camera', e); return false; } }
-  // a stroke with the broom is done: when most of what is left lies out of sight, walk round to it
+  // a stroke with the broom is done: when most of what is left lies out of sight, the bar gets a button to walk round to it (offer)
   swept() {
-    if (this.task?.id !== 'vegen' && !this.free) return; const l = this.hair.lying(), q = V(); if (!l?.length) return;
-    const seen = l.filter(p => { q.set(p.x, 0, p.z).project(this.camera); return q.z < 1 && Math.abs(q.x) < .8 && Math.abs(q.y) < .7; }).length; if (seen < l.length * .4) this.aimFloor(this.hair.floorHair());
+    if (this.task?.id !== 'vegen' && !this.free) return; const l = this.hair.lying(), q = V(); this.elders = false; if (!l?.length) return;
+    const seen = l.filter(p => { q.set(p.x, 0, p.z).project(this.camera); return q.z < 1 && Math.abs(q.x) < .8 && Math.abs(q.y) < .7; }).length; this.elders = seen < l.length * .4;
   }
   // "2 cm korter" is only said when her outline was really cut: layers leave it as it is and are named by themselves
   shorter(v) { return v.off > (this.s.n.layers && !this.s.lineCuts && !this.s.n.clip && v.off < 4 ? 99 : .6); }

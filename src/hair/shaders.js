@@ -204,6 +204,7 @@ void main() {
   float slim = 1.; bool idle = false; if (uCull.x > 0.) { slim = thin(pc, s3); idle = slim <= 0. && thin(pc + ivec2(r, 0), s3) <= 0. && thin(pc - ivec2(l, 0), s3) <= 0.; }
   float x_ = float(MM - 1) * pow(clamp(c.w / uL, 0., 1.), IPW), fm = floor(texelFetch(tA, ivec2(int(x_ + .5), int(texelFetch(tS0, k, 0).x)), 0).y) / 255., fat = smoothstep(.08, .6, fm + .3 * (s3.z - .5) * smoothstep(0., .2, fm)) * step(.35, s3.y) * (1. - smoothstep(0., .085, uNape + .03 * s3.x - .01 - c.y));   // lathered hair: strands swell into soft ropes of foam
   float pack = 1. + floor(slim * 63. + .5) + 64. * floor(fat * 31. + .5); vec4 q = uMVP * vec4(c.xyz, 1.);
+  //TEL if (!idle && any(greaterThan(abs(q.xy), vec2(1.5 * q.w)))) { o = vec4(.001, 0, 0, pack); return; }   // phone: black stands for hidden there, and this one only lies outside the picture
   if (idle || any(greaterThan(abs(q.xy), vec2(1.5 * q.w)))) { o = vec4(0, 0, 0, pack); return; }   // hidden or far outside the picture: no light to work out
   vec3 t = texelFetch(tPos, pc + ivec2(r, 0), 0).xyz - texelFetch(tPos, pc - ivec2(l, 0), 0).xyz; float tl = length(t); t = tl > 1e-7 ? t / tl : vec3(0, -1, 0); vec4 vis = texelFetch(tVis, pc, 0), al = texelFetch(tAlb, pc, 0);
   vec3 W = (uHM * vec4(c.xyz, 1.)).xyz, V = normalize(uEyeW - W), T = mat3(uHM) * t, albedo = al.rgb * al.rgb;
@@ -225,6 +226,7 @@ out vec3 vCol; out vec2 vA, vF; flat out float vH;
 vec3 open_(float a) { float v = abs(a) - 1.; return vec3(mod(v, 64.) / 63., floor(v / 64.) / 31., a < 0. ? .55 : 1.); }   // width left, foam, cover
 void main() {
   int s = gl_InstanceID, j = int(position.y); ivec2 k = sc(s), pc = ivec2((s % uSpr) * uPts + j, s / uSpr); int l = min(j, 1), r = min(uPts - 1 - j, 1);
+  //TEL { vec4 h = texelFetch(tLook, pc, 0); if (abs(h.a) < 1.5 && h.r + h.g + h.b == 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } }   // phone: hidden, and so are its neighbours
   vec4 c = texelFetch(tPos, pc, 0), a = texelFetch(tPos, pc - ivec2(l, 0), 0), b = texelFetch(tPos, pc + ivec2(r, 0), 0), lk = texelFetch(tLook, pc, 0), s3 = texelFetch(tS3, k, 0); float wsc = texelFetch(tS2, k, 0).w, cut = texelFetch(tS0, k, 0).w;
   bool blunt = wsc >= 10.; wsc = mod(wsc, 10.); vec3 t = b.xyz - a.xyz, col = lk.rgb, e = open_(lk.a);
   if (fract(position.y) > .25) {                                                         // halfway to the next point, on the curve through four points

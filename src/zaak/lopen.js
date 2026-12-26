@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Swipe } from '../feel/swipe.js';
 import { Muis } from './muis.js';
 import { kijkt } from '../tel/vingers.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 export const OOG = 1.62, BREED = 0.21;                   // height of the eyes; half the width of a person who is careful with the furniture
 const TEMPO = 1.65, VLUG = 1.7, D = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), damp = (a, b, tau, dt) => b + (a - b) * Math.exp(-dt / tau), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -84,7 +85,7 @@ export class Loper {
       if (ptr.mode && e.pointerId !== ptr.id || this.muis.vast) return; const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY; ptr.over = true; const was = ptr.at; ptr.at = performance.now(); if (this.bezet()) return; if (ptr.vinger && ptr.mode === 'kijk') return this.veeg(dx, dy, ptr.at - was);
       if (ptr.mode === 'werk') this.greep?.langs(e); else if (ptr.mode === 'kijk') { ptr.far = Math.max(ptr.far, Math.hypot(ptr.x - ptr.x0, ptr.y - ptr.y0)); if (ptr.far > 5) { if (!ptr.los) { ptr.los = true; this.kijk(ptr.x - ptr.x0, ptr.y - ptr.y0); } else this.kijk(dx, dy); } } else this.greep?.langs(e);
     });
-    const up = e => { const m = ptr.mode; if (!m || (e?.pointerId !== undefined && e.pointerId !== ptr.id)) return; ptr.mode = null; ptr.los = false; canvas.style.cursor = ''; if (m === 'werk') return this.greep?.op(e); if (ptr.vinger && ptr.begon && !this.prefs.calm && performance.now() - ptr.at < 70 && Math.hypot(ptr.vx, ptr.vy) > 0.12) this.glij = { x: ptr.vx, y: ptr.vy }; if (e?.type === 'pointerup' && (ptr.far <= 5 || ptr.vinger && !ptr.begon) && performance.now() - ptr.t0 < 600 && e.button <= 0 && !this.bezet()) this.tik(ptr.x, ptr.y); };
+    const up = e => { const m = ptr.mode; if (!m || (e?.pointerId !== undefined && e.pointerId !== ptr.id)) return; ptr.mode = null; ptr.los = false; canvas.style.cursor = ''; if (m === 'werk') return this.greep?.op(e); if (ptr.vinger && ptr.begon && !this.prefs.calm && performance.now() - ptr.at < 70 && Math.hypot(ptr.vx, ptr.vy) > 0.12) this.glij = { x: ptr.vx, y: ptr.vy }; if (e?.type === 'pointerup' && (ptr.far <= 5 || ptr.vinger && !ptr.begon || AANRAAK && ptr.far <= 9 && performance.now() - ptr.t0 < 250) && performance.now() - ptr.t0 < 600 && e.button <= 0 && !this.bezet()) this.tik(ptr.x, ptr.y); };
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(n, up); on('pointerleave', () => { if (!ptr.mode) ptr.over = false; }); on('contextmenu', e => e.preventDefault());
     on('wheel', e => { e.preventDefault(); if (!this.bezet()) this.swipe.take(e); }, { passive: false }); for (const n of ['gesturestart', 'gesturechange', 'webkitmouseforcewillbegin']) on(n, e => e.preventDefault());
     addEventListener('keydown', e => {
@@ -100,8 +101,8 @@ export class Loper {
   }
   /** A finger over the picture. The first few pixels do not count, so a tap never moves the view and a slow look starts gently. */
   veeg(dx, dy, ms) {
-    const q = this.ptr; q.far = Math.max(q.far, Math.hypot(q.x - q.x0, q.y - q.y0)); if (!q.begon) { if (q.far <= (performance.now() - q.t0 < 220 ? 9 : 5)) return; q.begon = true; return; }
-    const k = Math.min(1, ms / 45), t = Math.max(ms, 4); q.vx += (dx / t - q.vx) * k; q.vy += (dy / t - q.vy) * k; this.blik(dx, dy);
+    const q = this.ptr; q.far = Math.max(q.far, Math.hypot(q.x - q.x0, q.y - q.y0)); if (!q.begon) { if (q.far <= (AANRAAK ? 4 : performance.now() - q.t0 < 220 ? 9 : 5)) return;   /* on a phone tel/vingers.js has already held back the first of it */ q.begon = true; return; }
+    const k = Math.min(1, ms / 45), t = Math.max(ms, 4); q.vx += (dx / t - q.vx) * k; q.vy += (dy / t - q.vy) * k; const s = 1.12 + 0.8 * clamp((Math.hypot(q.vx, q.vy) - 0.3) / 1.2); this.blik(dx * s, dy * s);   // slow is precise, a quick sweep turns you round in one or two goes
   }
   tik(x, y) { if (this.muis.vast) { const r = this.canvas.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; } if (this.klik?.(x, y)) return; const ray = this.straal(x, y), h = this.ruimte.raak(ray); if (h?.id === 'vloer') this.naar({ x: h.punt.x, z: h.punt.z }); else if (h) this.naar({ x: h.punt.x, z: h.punt.z }, { bij: 0.25 }); }
   straal(x = this.ptr.x, y = this.ptr.y) { const r = this.canvas.getBoundingClientRect(), c = this.rc ??= new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), this.camera); return c.ray; }
@@ -136,11 +137,19 @@ export class Loper {
     }
     if (!wx && !wz && this.mee) { wx = this.mee.x; wz = this.mee.z; tau = 0.16; } this.mee = null;   // the work in hand asks for a step nearer
     this.vx = damp(this.vx, wx, wx || wz ? tau : 0.10, dt); this.vz = damp(this.vz, wz, wx || wz ? tau : 0.10, dt); if (!wx && !wz && this.snelheid < 0.012) this.vx = this.vz = 0;
-    if (this.vx || this.vz) { const go = this.snelheid * dt, n = Math.max(1, Math.ceil(go / 0.05)), was = { x: p.x, z: p.z }; for (let i = 0; i < n; i++) { const o = { x: p.x, z: p.z }; p.x += this.vx * dt / n; p.z += this.vz * dt / n; if (!this.ruimte.duw(p) || !this.opzij(p, o)) { p.x = o.x; p.z = o.z; break; } } const m = Math.hypot(p.x - was.x, p.z - was.z), k = go > 1e-6 ? Math.min(1, m / go) : 1; this.weg += m; if (k < 0.98) { this.vx *= 0.4 + 0.6 * k; this.vz *= 0.4 + 0.6 * k; } }
+    if (this.vx || this.vz) { const go = this.snelheid * dt, n = Math.max(1, Math.ceil(go / 0.05)), was = { x: p.x, z: p.z }; for (let i = 0; i < n; i++) { const o = { x: p.x, z: p.z }; p.x += this.vx * dt / n; p.z += this.vz * dt / n; if (!this.ruimte.duw(p) || !this.opzij(p, o)) { p.x = o.x; p.z = o.z; break; } } const m = Math.hypot(p.x - was.x, p.z - was.z), k = go > 1e-6 ? Math.min(1, m / go) : 1; this.weg += m; if (AANRAAK && k < 0.98) this.langsheen(p, was, dt, k); else if (k < 0.98) { this.vx *= 0.4 + 0.6 * k; this.vz *= 0.4 + 0.6 * k; } }
     const V = this.vlucht; if (V) { V.t += dt; const k = clamp(V.t / V.T), e = k * k * k * (10 + k * (6 * k - 15)); this.gy = V.y0 + (V.y1 - V.y0) * e; this.gp = V.p0 + (V.p1 - V.p0) * e; if (k >= 1) this.vlucht = null; }
     const G = this.glij; if (G) { this.blik(G.x * dt * 1000, G.y * dt * 1000); const k = Math.exp(-dt / 0.11); G.x *= k; G.y *= k; if (Math.hypot(G.x, G.y) < 0.01) this.glij = null; }   // the view glides on for a moment after the finger
     const mee = V ? 0.03 : this.muis.vast ? 0.024 : this.ptr.vinger ? 0.032 : 0.07; this.yaw = damp(this.yaw, this.gy, mee, dt); this.pitch = damp(this.pitch, this.gp, mee, dt);
     this.bob = damp(this.bob, this.prefs.calm ? 0 : Math.min(1.35, this.snelheid / TEMPO), 0.2, dt); this.plaats();
+  }
+  /**
+   * Under a thumb: along a wall or a table you slide on at the speed that is left, without sticking to it. Walking square into something that ends a little further on, you go round it.
+   * was: where this step began; k: how much of it was left.
+   */
+  langsheen(p, was, dt, k) {
+    const v = this.snelheid, mx = (p.x - was.x) / dt, mz = (p.z - was.z) / dt, m = Math.hypot(mx, mz), f = m > v && m > 0 ? v / m : 1, wil = Math.atan2(this.vx, this.vz); this.klem = k < 0.4 ? (this.klem || 0) + dt : 0; this.vx = mx * f; this.vz = mz * f;
+    if (!this.stok || this.klem < 0.1) return; for (const a of [0.5, -0.5, 0.95, -0.95, 1.3, -1.3]) { const x = Math.sin(wil + a), z = Math.cos(wil + a); if (this.ruimte.vrij(p.x + x * 0.10, p.z + z * 0.10) < BREED || this.ruimte.vrij(p.x + x * 0.34, p.z + z * 0.34) < BREED) continue; const g = TEMPO * 0.6 * Math.min(1, this.stok.v); this.vx = x * g; this.vz = z * g; return; }
   }
   /** Puts the camera where the eyes are. kijk: another place for the eyes, during a chore ({ p, yaw, pitch, k }). */
   plaats() {

@@ -7,7 +7,7 @@
 .cr h1{font:500 2.9em/1.05 var(--title);color:var(--cream);text-wrap:balance}
 .cr small{font-size:.86em}.cr em{font-style:normal}
 .cr-pagina{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;overflow:auto;pointer-events:auto;background:linear-gradient(rgba(42,15,24,.76),rgba(42,15,24,.88)),var(--foto) center/cover,var(--ink)}
-.cr-vel{display:flex;flex-direction:column;gap:1.3em;width:min(60em,100%);margin:auto;padding:clamp(18px,4vh,44px) 32px;animation:cr-in .45s ease both}
+.cr-vel{display:flex;flex-direction:column;gap:1.3em;width:min(60em,100%);margin:auto;padding:clamp(18px,calc(4*var(--vh1,1vh)),44px) 32px;animation:cr-in .45s ease both}
 @keyframes cr-in{from{opacity:0;transform:translateY(10px)}}
 .cr button.cr-knop{font:600 1em/1.2 var(--text);min-height:2.75em;padding:.65em 1.2em;border:0;border-radius:12px;background:var(--plum2);color:var(--linen);cursor:pointer;text-align:center}
 .cr button.cr-knop:hover{background:#76404f}
@@ -57,7 +57,7 @@
 .cr-vandaag{align-items:stretch}
 .cr-klanten{display:flex;justify-content:center;gap:clamp(14px,3vw,44px);text-align:center}
 .cr-klanten li{display:flex;flex-direction:column;align-items:center;width:min(12em,24%)}
-.cr-klanten .cr-gezicht{width:min(100%,27vh);aspect-ratio:6/7;border-radius:999px 999px 10px 10px}
+.cr-klanten .cr-gezicht{width:min(100%,calc(27*var(--vh1,1vh)));aspect-ratio:6/7;border-radius:999px 999px 10px 10px}
 .cr-klanten time{margin-top:.7em;color:var(--muted);font-variant-numeric:tabular-nums}.cr-klanten b{font:500 1.55em/1.15 var(--title);color:var(--plum)}.cr-klanten span:last-child{font-size:.94em;color:var(--muted);text-wrap:balance}
 .cr-klanten .geweest{opacity:.45}
 .cr-gezicht{display:grid;place-items:center;overflow:hidden;background:linear-gradient(180deg,#8d4c42,#4b1d28);color:var(--blond);flex:none}
@@ -137,7 +137,7 @@
   .cr-ochtend .cr-vel,.cr-balie .cr-vel{gap:.6em}.cr-onder{margin-top:.1em!important}.cr-inhoud{padding:.7em 1.4em}.cr-inhoud>div{gap:.6em}
   .cr-doel{padding:.4em 0}.cr-inhoud .cr-doel{padding:.22em 0}.cr-inhoud .cr-soort{font-size:1.1em}.cr-inhoud .cr-soort small{line-height:1.1}.cr-inhoud .cr-wat .cr-balk{margin-top:.25em}.cr-inhoud .cr-trouw{padding-top:.5em}
   .cr-rijen li,.cr-spullen li{padding:.25em 0}.cr-spullen span{font-size:.84em;line-height:1.25}.cr-spullen b{font-size:1.15em}.cr-inhoud button.cr-knop{min-height:2.4em;padding:.4em .9em}
-  .cr-klanten .cr-gezicht{width:min(100%,21vh)}.cr-kaarten li{padding-top:1em}
+  .cr-klanten .cr-gezicht{width:min(100%,calc(21*var(--vh1,1vh)))}.cr-kaarten li{padding-top:1em}
   .cr-oordeel .cr-doel{padding:.25em 0}.cr-oordeel blockquote p{font-size:1.1em}.cr-oordeel .cr-soort{font-size:1.1em}
   .cr-avond .cr-vel{gap:.5em}.cr-bordje{font-size:1.15em}.cr-regels p{font-size:1.1em;line-height:1.4}.cr-blad{padding:.6em 1.4em}.cr-blad .cr-doel{padding:.25em 0}.cr-blad li:nth-child(n+3){display:none}.cr-blad .cr-dagdoel{font-size:1.1em}
 }

@@ -10,8 +10,11 @@
  */
 import * as THREE from 'three';
 import { Pass } from './util.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 const TILE = 0.012, SIZE = 1024;
+// A phone: the patches run into each other over a narrower edge, so nearly every point reads one or two of them instead of three, and one side instead of two. The lines and pores themselves stay as they are.
+const ZUINIG = AANRAAK;
 const NOISE = /* glsl */`
 in vec2 vUv; out vec4 o; const float N = ${SIZE}.0, MM = ${(TILE * 1000).toFixed(1)};
 vec2 h2(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
@@ -53,7 +56,7 @@ void main(){ float e=1./N; float l=(lip(vUv+vec2(e,0.))-lip(vUv-vec2(e,0.)))*LIP
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 export class Relief {
   constructor(renderer, lipScale) {
-    this.rt = new THREE.WebGLArrayRenderTarget(SIZE, SIZE, 3, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, colorSpace: THREE.NoColorSpace, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: 8, depthBuffer: false });
+    this.rt = new THREE.WebGLArrayRenderTarget(SIZE, SIZE, 3, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, colorSpace: THREE.NoColorSpace, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: ZUINIG ? 2 : 8, depthBuffer: false });
     const was = renderer.getRenderTarget(); [LINES, PORES, COLOUR.replace('LIPK', lipScale.toFixed(4))].forEach((f, i) => { const p = new Pass(f); renderer.setRenderTarget(this.rt, i); renderer.render(p.scene, flat); p.dispose(); }); renderer.setRenderTarget(was);
   }
   get texture() { return this.rt.texture; }
@@ -78,7 +81,7 @@ vec2 foldSide( vec2 p ) { vec2 a = vec2( 0.1, 0.0 ); a.x += 1.5 * smoothstep( - 
 /** One plane of the three. P: place in metres in that plane, w: its share, dens: which share of the pores is there. */
 void reliefPlane( int plane, vec2 P, vec2 mid, float w, float dens ) {
 	const float HEX = 0.0062; vec2 st = P / HEX, Px = dFdx( P ), Py = dFdy( P ), sk = vec2( st.x - 0.57735027 * st.y, 1.15470054 * st.y ), b = floor( sk ); vec3 t = vec3( sk - b, 0.0 ); t.z = 1.0 - t.x - t.y; float s = step( 0.0, - t.z ), s2 = 2.0 * s - 1.0;
-	vec3 W = vec3( - t.z * s2, s - t.y * s2, s - t.x * s2 ); W = pow( max( W, 0.0 ), vec3( 6.0 ) ); W /= W.x + W.y + W.z; W = max( W - 0.05, 0.0 ); W *= w / ( W.x + W.y + W.z );
+	vec3 W = vec3( - t.z * s2, s - t.y * s2, s - t.x * s2 ); W = pow( max( W, 0.0 ), vec3( 6.0 ) ); W /= W.x + W.y + W.z; W = max( W - ${ZUINIG ? '0.22' : '0.05'}, 0.0 ); W *= w / ( W.x + W.y + W.z );
 	for ( int i = 0; i < 3; i ++ ) {
 		float k = W[ i ]; if ( k <= 0.0 ) continue; vec2 v = b + ( i == 0 ? vec2( s ) : i == 1 ? vec2( s, 1.0 - s ) : vec2( 1.0 - s, s ) ), c = vec2( v.x + 0.5 * v.y, v.y * 0.8660254 ) * HEX, r = rh( v + float( plane ) * 37.0 ), f = ( c - mid ) / uEyeGap, d; float fine = 1.0, along = 1.35;
 		if ( plane == 2 ) { float g = f.x < 0.0 ? - 1.0 : 1.0; f.x = abs( f.x ); d = foldFront( f ); d.x *= g; float l = lidAt( f ); fine = 1.0 + 0.7 * l; along = mix( 1.35 + 0.35 * smoothstep( 0.4, 0.8, f.y ), 1.1, l ); } else d = plane == 0 ? foldSide( f ) : vec2( 1.0, 0.0 );
@@ -96,7 +99,7 @@ export const RELIEF_NORMAL = /* glsl */`
 	float cavity = 1.0, poreRough = 0.0;
 	#ifndef LOOK_UVPASS
 	{
-		vec3 rn = normalize( vRestN ), bw = pow( abs( rn ), vec3( 6.0 ) ); bw /= bw.x + bw.y + bw.z; bw = max( bw - 0.04, 0.0 ); bw /= bw.x + bw.y + bw.z;
+		vec3 rn = normalize( vRestN ), bw = pow( abs( rn ), vec3( 6.0 ) ); bw /= bw.x + bw.y + bw.z; bw = max( bw - ${ZUINIG ? '0.2' : '0.04'}, 0.0 ); bw /= bw.x + bw.y + bw.z;
 		float mm = length( fwidth( vRest ) ) * 1000.0, amount = uPore * ( 1.0 - lidShut ), lid = lidAt( fq.xy ) * smoothstep( - 0.45, - 0.05, fq.z );
 		float nose = gsum( fq, vec3( 0.0, - 0.62, 0.62 ), 0.40 ), cheekIn = gsum( fq, vec3( 0.46, - 0.66, 0.30 ), 0.36 ), chin = gsum( fq, vec3( 0.0, - 1.68, 0.40 ), 0.42 ), brow = smoothstep( 0.40, 0.75, fq.y ), temple = smoothstep( 0.82, 1.0, fq.x ) * smoothstep( - 0.6, - 0.25, fq.y ) * smoothstep( 0.95, 0.6, fq.y ), neck = smoothstep( - 2.05, - 2.35, fq.y );
 		float dens = clamp( 0.24 + 0.85 * nose + 0.62 * cheekIn + 0.45 * chin + 0.30 * gsum( fq, vec3( 0.0, 0.35, 0.45 ), 0.34 ) + 0.10 * brow, 0.0, 1.0 ) * ( 1.0 - lid ) * ( 1.0 - 0.85 * temple ) * ( 1.0 - 0.8 * neck ) * ( 1.0 - lips );

@@ -50,7 +50,7 @@ class Huid {
   }
   midden() { const U = this.skin.surface; return V(U.mid.x, U.mid.y - 0.45 * U.gap, U.mid.z + 0.5 * U.gap); }
   /** The other steps of the facial have their own file; here is what they share: hands, pads and her skin. */
-  enter(st) { this.binnen = true; this.deel = this.delen[st?.id] || null; if (this.deel) { this.bezig = this.hand = this.near = null; this.wacht = null; this.V.dicht = 0; for (const p of this.plekken) if (p.pleister) { p.pleister.dispose(); p.pleister = null; } this.na = this.onderbroken = null; for (const p of this.plekken) { p.bl = p.wel = p.loop = 0; p.bloedt = false; } } this.deel?.enter?.(); if (st?.id === 'plekjes') this.verderop();
+  enter(st) { this.binnen = true; this.naar = this.tik = null; this.deel = this.delen[st?.id] || null; if (this.deel) { this.bezig = this.hand = this.near = null; this.wacht = null; this.V.dicht = 0; for (const p of this.plekken) if (p.pleister) { p.pleister.dispose(); p.pleister = null; } this.na = this.onderbroken = null; for (const p of this.plekken) { p.bl = p.wel = p.loop = 0; p.bloedt = false; } } this.deel?.enter?.(); if (st?.id === 'plekjes') this.verderop();
     // a step that was skipped halfway leaves nothing on her
     if (st?.id !== 'reinigen' && this.skin.any('foam')) { this.skin.fade('foam', 0.8); this.skin.fade('dirt', 0.8); } if (st?.id !== 'masker' && this.skin.any('mask')) this.masker?.opruimen();
   }
@@ -72,7 +72,7 @@ class Huid {
   actie() {
     if (this.deel) return null; const b = this.bloeder(); if (b && b !== this.nu) return { text: 'Naar dat plekje', run: () => this.terugNaar(b) }; if (!this.kies) return null; const o = this.onderbroken;
     if (o && !o.klaar) return { text: 'Terug naar je plekje', run: () => { this.onderbroken = null; this.nu = o; this.keten2(o); this.zoom(o); this.ctx.ui.refresh(); } };
-    const n = this.nabij(this.vorige); return n ? { text: 'Volgend plekje', run: () => { this.kies = false; this.kijk(n); this.wijs(n, 1.0); this.ctx.ui.refresh(); } } : null;
+    const n = this.nabij(this.vorige); return n ? { text: 'Volgend plekje', run: () => { this.kies = false; this.nu = n; this.keten2(n); this.zoom(n); this.wijs(n, 1.0); this.ctx.ui.refresh(); } } : null;
   }
   /** Back to an earlier spot that bleeds; after that we go on where we were. */
   terugNaar(b) { const was = this.nu; if (was && was !== b && !was.klaar) this.onderbroken = was; this.nu = b; this.keten2(b); this.zoom(b); this.ctx.ui.refresh(); this.wacht = { over: 0.8, f: () => this.ctx.ui.label(b.zeiDat ? 'Dep het bloed weg' : 'Dit plekje bloedt nog na. Dep het even', b.anker, 3, 'plek') }; }
@@ -120,20 +120,27 @@ class Huid {
     const r = p.K.samen && p.nu === 'veeg' && this.plekken.find(q => q.K.samen && KETEN[q.nu]?.vast && q.at.distanceTo(p.at) < 0.03); if (r) { this.nu = r; this.keten2(r); this.ctx.ui.refresh(); return; }
     // and as long as something lies there the view stays on them
     const nog = p.klaar && this.samen(p).find(q => q.nu === 'veeg'); if (nog) { this.ctx.feel.shine(p.F.point, 0.008); this.nu = nog; this.keten2(nog); this.ctx.ui.refresh(); this.wacht = { over: 0.7, f: () => this.ctx.ui.label('Ook hier', nog.anker, 2.4, 'plek') }; return; }
-    this.nu = p; this.schakels(p); this.ctx.ui.refresh(); if (p.klaar) { this.planNa(p); p.parel?.clear(); this.ctx.feel.shine(p.F.point, 0.006); this.vorige = p; this.wacht = { over: 0.9, f: () => { this.ctx.ui.chain(null); this.nu = null; if (this.aanDeBeurt()) { this.kies = true; this.ctx.ui.refresh(); } else { this.onderbroken = null; this.ctx.view(null, 1.2); this.slot(0); } } }; } else this.wacht = null; }
+    this.nu = p; this.schakels(p); this.ctx.ui.refresh(); if (p.klaar) { this.planNa(p); p.parel?.clear(); this.ctx.feel.shine(p.F.point, 0.006); this.vorige = p; this.wacht = { over: 0.9, f: () => { this.ctx.ui.chain(null); this.nu = null; if (this.aanDeBeurt()) { this.kies = true; this.ctx.ui.refresh(); } else { this.onderbroken = null; this.slot(0); } } }; } else this.wacht = null; }
   /** All of them done: she breathes out, and each place lights up for a moment, one after the other, and then her whole face. */
   slot(i) {
     this.wacht = { over: i ? 0.13 : 1.3, f: () => { const p = this.plekken[i]; if (!i) this.ctx.audio.play('client_sigh', { intensity: 0.6 }); if (p) { this.ctx.feel.shine(p.F.point, 0.006); this.slot(i + 1); } else this.ctx.feel.shine(this.skin.surface.toWorld(this.midden(), V()), 0.045); } };
   }
   /** The others of a group that goes together, as far as they are not ready. */
   samen(p) { return p.K.samen ? this.plekken.filter(q => q !== p && q.K.samen && !q.klaar && q.at.distanceTo(p.at) < 0.045) : []; }
-  zoom(p, dist = p.K.ver || 0.14) {
+  /** Close enough to work on p: the camera was brought to it (or to its group), or it is large enough in the picture as it is now. */
+  dichtbij(p) { const n = this.naar, s = this.ctx.toScreen(p.F.point); return n === p || (!!n && p.K.samen && n.K.samen && n.at.distanceTo(p.at) < 0.045) || s.scale > innerHeight / 0.105; }
+  /** A press on a spot that is still far away works like any other. Only a short tap means: go there. The camera does, when the finger is up again. */
+  tikt(p, c) { this.tik = { p, x: c.x, y: c.y, t: this.t }; }
+  kiezen(p) { if (p.klaar) return; this.nu = p; this.keten2(p); this.zoom(p, undefined, true); this.wijs(p, 0.9); this.ctx.ui.refresh(); }
+  /** Only after a click or a tap (koos), never because of a stroke. */
+  zoom(p, dist = p.K.ver || 0.14, koos = false) {
+    this.naar = p;
     let n = p.normal, at = p.at; if (p.K.samen && p.nu === 'veeg') { const G = this.plekken.filter(q => q === p || (q.K.samen && q.at.distanceTo(p.at) < 0.045)); if (G.length > 1) { n = V(); at = V(); for (const q of G) { n.add(q.normal); at.add(q.at); } n.normalize(); at.multiplyScalar(1 / G.length); dist = 0.19; } } else if (p.K.naar) at = V().copy(at).lerp(this.midden(), p.K.naar);   // what hurts is seen from a little further away, with her eyes and mouth in the picture too.   to wipe: all of them in one picture
-    this.ctx.view({ at: { rest: at }, az: Math.atan2(n.x, n.z) * 57.3 * 0.72, el: Math.asin(clamp(n.y, -1, 1)) * 57.3 * 0.7 + 4, dist, fov: 26 }, 0.8); }
+    this.ctx.view({ at: { rest: at }, az: Math.atan2(n.x, n.z) * 57.3 * 0.72, el: Math.asin(clamp(n.y, -1, 1)) * 57.3 * 0.7 + 4, dist, fov: 26 }, 0.8, koos); }
 
   /** Where the hand is going, on her skin as it is now. */
   richtHand(c) { if (!(ONDER[c.tool] || HAND[c.tool]) || !c.hit) { this.mik = null; return; } const U = this.skin.surface, m = this.mik ||= { tool: c.tool, at: V(), n: V(), rest: V(), nieuw: true }; m.tool = c.tool; m.rest.copy(c.hit.rest); U.toRest(c.hit.point, m.at); U.dirToRest(c.hit.normal, m.n).normalize(); m.t = this.t; }
-  pick(tool) { this.toolNu = tool; for (const k in this.lappen) this.lappen[k].schoon(); if (tool === 'watje' && !this.deel && this.nu?.K.samen && this.nu.nu === 'veeg') this.zoom(this.nu);   // blackheads: all of them in one picture to wipe
+  pick(tool) { this.toolNu = tool; for (const k in this.lappen) this.lappen[k].schoon(); if (tool === 'watje' && !this.deel && this.nu?.K.samen && this.nu.nu === 'veeg') this.zoom(this.nu); else if (tool && !this.deel && this.nu && !this.nu.klaar && KETEN[this.nu.nu]?.tool === tool && !this.dichtbij(this.nu)) this.zoom(this.nu);   // blackheads: all of them in one picture to wipe
     this.rustT = 1; this.mik = null; this.hoog = 1; for (const k in this.lappen) this.lappen[k].hide(); if (!this.bezig) this.vingers.weg(); for (const p of this.plekken) p.stof?.schoon(); for (const p of this.plekken) if (!p.klaar && p.leeg) p.haar?.clear(); this.deel?.pick(tool); }
 
   hover(c) {
@@ -155,16 +162,17 @@ class Huid {
   down(c) {
     if (this.deel) return this.deel.down(c);
     if (!c.hit) return false; this.richtHand(c); const p = this.zoek(c);
-    if (VAST[c.tool]) { if (!p) return false; const nu = p.nu; if (nu !== VAST[c.tool] && !(p.leeg && nu === 'veeg' && p.K.keten.includes(VAST[c.tool]))) { return this.anders(p); } this.hand = c.tool; this.bezig = this.druk = this.nu = p; this.keten2(p); this.zoom(p); if (c.tool === 'vingers') this.richt(p); this.ctx.feel.hold(p.greep(p.anker)); return true; }
+    if (VAST[c.tool]) { if (!p) return false; const nu = p.nu; if (nu !== VAST[c.tool] && !(p.leeg && nu === 'veeg' && p.K.keten.includes(VAST[c.tool]))) { return this.anders(p, c); } if (!this.dichtbij(p)) this.tikt(p, c); this.hand = c.tool; this.bezig = this.druk = this.nu = p; this.keten2(p); if (c.tool === 'vingers') this.richt(p); this.ctx.feel.hold(p.greep(p.anker)); return true; }
     this.drukt = true; this.streek = 0; if (c.tool === 'pleister') { if (p?.nu !== 'pleister') { this.drukt = false; return false; } this.plak = { p, t: 0 }; return true; }
-    if (p && KETEN[p.nu].tool !== c.tool && !(p.vuil && c.tool === 'watje') && !(p.leeg && c.tool === 'kalm')) return this.anders(p);
-    if (p) { if (p !== this.nu && p.gedaan && p.bloedt && this.nu && !this.nu.klaar) this.onderbroken = this.nu; this.nu = p; this.keten2(p); this.zoom(p); } this.veeg(c.tool, c.hit.rest, c.hit.rest, 0, 0.016, true); return true;
+    if (p && KETEN[p.nu].tool !== c.tool && !(p.vuil && c.tool === 'watje') && !(p.leeg && c.tool === 'kalm')) return this.anders(p, c);
+    if (p) { if (p !== this.nu && p.gedaan && p.bloedt && this.nu && !this.nu.klaar) this.onderbroken = this.nu; this.nu = p; this.keten2(p); if (!this.dichtbij(p)) this.tikt(p, c); } this.veeg(c.tool, c.hit.rest, c.hit.rest, 0, 0.016, true); return true;
   }
   /** This spot needs something else first: say it, and let the right thing light up. */
-  anders(p) { const t = KETEN[p.nu]; this.drukt = false; this.stil = true; this.nu = p; this.keten2(p); this.zoom(p); this.ctx.ui.label(`Eerst ${t.eerst}`, p.anker, 1.6, 'plek'); this.ctx.ui.refresh(); return true; }
+  anders(p, c) { const t = KETEN[p.nu]; this.drukt = false; this.stil = true; this.nu = p; this.keten2(p); if (!this.dichtbij(p)) this.tikt(p, c); this.ctx.ui.label(`Eerst ${t.eerst}`, p.anker, 1.6, 'plek'); this.ctx.ui.refresh(); return true; }
   keten2(p) { this.wacht = null; this.kies = false; this.schakels(p); }
   schakels(p) { const L = p.gedaan && p.bloedt ? ['dep'] : p.K.keten; this.ctx.ui.chain(L.map(k => ({ id: k, name: KETEN[k].naam, tool: KETEN[k].tool })), p.gedaan && p.bloedt ? 0 : p.stap); }
-  move(c) { if (this.deel) return this.deel.move(c); if (VAST[c.tool] || !c.hit || this.stil) return; this.richtHand(c); if (c.tool === 'pleister') return; this.veeg(c.tool, c.hit.rest, c.prev?.rest || c.hit.rest, c.moved || 0, c.dt, true); }
+  move(c) { if (this.tik && Math.hypot(c.x - this.tik.x, c.y - this.tik.y) > 14) this.tik = null;   // a stroke, not a tap
+    if (this.deel) return this.deel.move(c); if (VAST[c.tool] || !c.hit || this.stil) return; this.richtHand(c); if (c.tool === 'pleister') return; this.veeg(c.tool, c.hit.rest, c.prev?.rest || c.hit.rest, c.moved || 0, c.dt, true); }
   /** Pads: what they do depends on what is in them. Also held still they work on: then `verf` is false, for nothing new is touched. */
   veeg(tool, p, from, met, dt, verf) {
     const R = ONDER[tool].werk, S = this.skin; this.geveegd = true; const raak = this.plekken.filter(q => q.at.distanceTo(p) < R * 0.95); this.streek += met + dt * 0.006;
@@ -176,7 +184,7 @@ class Huid {
       for (const q of this.plekken) q.parel?.push(p, R); this.kruimels.wipe(p, R * 1.3); if (verf) { S.paint('wet', p, R * 0.92, 0.62, { hardness: 0.62, from, grain: met > 1e-5 ? 'hairs' : null }); S.paint('dirt', p, R, 0.5, { mode: 'wipe', from }); } for (const q of raak) q.aan = true; for (const q of raak) if (q.nu === 'veeg' && !q.vuil && !q.K.samen) { q.dep = (q.dep || 0) + dt + met * 12; if (q.dep > 0.4) { q.dep = 0; q.verder('veeg'); this.ctx.feel.tick('click'); } }
     } else if (tool === 'kalm') { if (verf) { S.paint('wet', p, R, 0.5, { hardness: 0.5, from, grain: 'cloth' }); S.paint('red', p, R * 1.3, clamp(dt * 1.6 + met * 9), { mode: 'wipe', from }); } for (const q of this.plekken) if (q.parel?.n && !q.parel.push(p, R * 1.25) && q.leeg && raak.includes(q)) q.parel.rol(); this.kruimels.wipe(p, R); for (const q of raak) if (q.leeg) { q.kalm = clamp(q.kalm + dt * 0.55 + met * 6); if (q.kalm > 0.96 && q.nu === 'kalm' && q.bloed < 0.02) { if (q.soort === 'bult') { q.wel = 0.22; q.lucht = 0.4; } q.verder('kalm'); } } }
   }
-  up(c) { this.stil = false; if (this.deel) return this.deel.up(c); this.drukt = false; if (this.bezig) { const p = this.bezig; this.bezig = null; this.ctx.client.wince?.(0); if (!this.wacht) this.straks(p); } }
+  up(c) { this.stil = false; const k = this.tik; this.tik = null; if (this.deel) return this.deel.up(c); if (k && !c?.hard && this.t - k.t < 0.35) { this.drukt = false; if (this.bezig) { this.bezig = null; this.ctx.client.wince?.(0); } return this.kiezen(k.p); } this.drukt = false; if (this.bezig) { const p = this.bezig; this.bezig = null; this.ctx.client.wince?.(0); if (!this.wacht) this.straks(p); } }
   /** One blackhead of a group: first the others. */
   straks(p) {
     const rest = this.samen(p).find(q => KETEN[q.nu]?.vast); if (rest && p.nu === 'veeg') { this.nu = rest; this.keten2(rest); this.ctx.ui.refresh(); }

@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Haren, haarVan, kan } from './haren.js';
 import { Uiterlijk, haalGezicht } from './uiterlijk.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), RAD = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = a => a - TAU * Math.round(a / TAU), frac = x => x - Math.floor(x);
@@ -122,7 +123,7 @@ export async function loadMens({ who, renderer, assets = new URL('../../assets/'
   const tmpA = V(), tmpB = V(), tmpC = V(), tmpD = V(), tmpE = V(), tmpF = V();
 
   // ---- what she looks like: uiterlijk.js (skin, eyes, clothes) and haren.js; the face shapes work on everything that has them
-  const kleur = { uHaar: { value: new THREE.Color(0) }, uDek: { value: 0 } }, uit = new Uiterlijk({ renderer, g: gezichtje, mesh, P, B, info, object, kleur, huid, fijn: fijnNu, lak, aniso: Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4) }); await uit.klaar();
+  const kleur = { uHaar: { value: new THREE.Color(0) }, uDek: { value: 0 } }, uit = new Uiterlijk({ renderer, g: gezichtje, mesh, P, B, info, object, kleur, huid, fijn: fijnNu, lak, aniso: Math.min(AANRAAK ? 4 : 8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4) }); await uit.klaar();
   const morph = n => { const l = []; for (const m of Object.values(mesh)) { const i = m.morphTargetDictionary?.[n]; if (i != null) l.push([m.morphTargetInfluences, i]); } return v => { for (const [a, i] of l) a[i] = v; }; }, vorm = Object.fromEntries(['blink', 'smile', 'jaw', 'browUp', 'browDown', 'lookDown', 'lookUp', 'squint', 'funnel', 'press', 'frown', 'zit'].map(n => [n, morph(n)]));
   let haar = null; const zetHaar = async v => { const a = v && !v.kop ? kan(v) ? await haarVan(v) : null : v; if (uit.weg) return; haar?.dispose(); haar = null; if (a) { haar = new Haren(renderer, a, { stoel: info.stoel, hoofd: P.head, nek: P.neck, borst: P.chest }); object.add(haar.mesh); kleur.uHaar.value.setRGB(...a.kop.wortel); } kleur.uDek.value = a ? 1 : 0; }; zetHaar(plat || null);
 

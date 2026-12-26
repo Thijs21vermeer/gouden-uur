@@ -32,6 +32,7 @@ const LOW = AANRAAK ? 1.25 : 1, BEGIN = AANRAAK ? 1.7e6 : KNOWN;
  */
 export const beat = { k: 1 };
 if (AANRAAK) {
+  for (const s of STEPS) s.hair = 1;   // fewer strands win next to nothing there since the hair itself became light, and the eye does see them go
   const take = () => { if (document.hidden) return; const l = []; let v = 0; const f = t => { if (v) l.push(t - v); v = t; if (l.length < 24) return requestAnimationFrame(f); l.sort((a, b) => a - b); beat.k = l[4] > 27 ? 2 : 1; }; requestAnimationFrame(f); };
   const page = () => { const c = document.getElementById('load'); return c && !c.hidden && c.dataset.page !== 'coming'; }; setTimeout(take, 1200); setInterval(() => { if (page()) take(); }, 5000);
 }

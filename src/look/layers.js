@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AANRAAK } from '../tel/telefoon.js';
 import { makeRT, clamp } from './util.js';
 import { Surface } from './surface.js';
 import { SHAPE, HEAD_GLSL, ALBEDO, PORE, NORMAL, ROUGH, COAT, COAT_NORMAL, SPREAD, FINISH } from './layers.glsl.js';
@@ -72,12 +73,14 @@ export class SkinLayers {
   }
 
   // ---- a finer mesh for her face, finest where something stands up. Its points hang on the triangles of the file.
+  /** Edge of a triangle in metres: at rest, on a spot, and how fast it grows with the distance to one. On a phone the triangles of a Mac are smaller than a point of the picture, which costs four times the light and shows nothing. */
+  fijn = AANRAAK ? [0.0028, 0.00024, 0.22] : [0.0019, 0.00016, 0.12];
   fine() {
     this.owed = false; const S = this.surface, { pos, nor, uv, index, gap, mid, count: n } = S, face = new Uint8Array(n), B = this.bumps.list.map(b => ({ x: b.at.x, y: b.at.y, z: b.at.z, r: b.reach, k: b.i, s: Math.max(b.head, b.radius * 0.35, 0.0006) }));
     const inside = v => { const x = (pos[v * 3] - mid.x) / gap, y = (pos[v * 3 + 1] - mid.y) / gap, z = (pos[v * 3 + 2] - mid.z) / gap; return Math.abs(x) < 1.55 && y > -2.35 && y < 2.0 && z > -0.85 - 0.5 * Math.max(0, y - 1); };
     for (let t = 0; t < n; t++) face[t] = inside(index[t * 3]) && inside(index[t * 3 + 1]) && inside(index[t * 3 + 2]) ? 1 : 0;
     const edges = new Map(), key = (a, b) => a < b ? a * 65536 + b : b * 65536 + a; for (let t = 0; t < n; t++) if (face[t]) for (let k = 0; k < 3; k++) { const e = key(index[t * 3 + k], index[t * 3 + (k + 1) % 3]); edges.set(e, (edges.get(e) || 0) + 1); }
-    const size = (x, y, z) => { let s = 0.0019; for (const b of B) { const p = x - b.x, q = y - b.y, r = z - b.z, d = Math.sqrt(p * p + q * q + r * r); s = Math.min(s, 0.00016 + 0.12 * Math.max(0, d - b.s * 1.3)); } return s; };
+    const [ruim, dicht, uit] = this.fijn, size = (x, y, z) => { let s = ruim; for (const b of B) { const p = x - b.x, q = y - b.y, r = z - b.z, d = Math.sqrt(p * p + q * q + r * r); s = Math.min(s, dicht + uit * Math.max(0, d - b.s * 1.3)); } return s; };
     const P = [], N = [], T = [], TRI = [], BAR = [], SET = [], I = [];
     for (let t = 0; t < n; t++) if (face[t]) {
       const v = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]], lock = [0, 1, 2].map(k => edges.get(key(v[k], v[(k + 1) % 3])) === 1);

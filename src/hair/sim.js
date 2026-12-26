@@ -1,9 +1,10 @@
 // Guide strand dynamics in head space: position based, follow-the-leader from the root, so nothing can stretch.
 import { clamp, smooth, makeRng } from './math.js';
 import { BROW } from './way.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 export const PW = 1.35;                                   // guide points sit closer together near the root
-const STEP = 1 / 60;
+const STEP = 1 / 60, CALM = 12;
 /*
  * What a point of the hair can run into. These three stand apart from step() on purpose: in WebKit a function is worked out anew when it comes in a branch it has not seen before, and as one piece with step()
  * that was so big that the hair stood still at 26 ms a step instead of 4, again and again while she was being made ready. W: x y z, the direction it is pushed in, level cloth, lying on top, pushed.
@@ -103,9 +104,10 @@ function strand(sim, C, g) {
   for (let i = L; i < M; i++) {                       // beyond the longest hair: continue straight, nothing is drawn there
     sim.lie[o + i] = sim.lie[o + L - 1]; const k = (o + i) * 3, s = seg[o + i] / (seg[o + i - 1] || 1); for (let c = 0; c < 3; c++) p[k + c] = q[k + c] = p[k - 3 + c] + (p[k - 3 + c] - p[k - 6 + c]) * s;
   }
-  sim.dirty[g] = 1; sim.anyDirty = true;
+  sim.dirty[g] = 1; sim.anyDirty = true; if (sim.easy) sim.lull[g] = move < 2e-8 && act[g] <= 0 && !md && !pl && !(air > 0) ? Math.min(200, sim.lull[g] + 1) : 0;
   if (act[g] > 0 && !md && !(air > 0)) act[g] = Math.max(0, act[g] - STEP / 1.5 * (move < 1e-6 ? 2.5 : move < 1e-5 ? 1 : 0.25));
   if (move < 1.6e-9 && act[g] <= 0 && sim.mean[g] === sim.meanS[g]) sim.still[g] += 6; else if (move < 3e-7 && act[g] <= 0 && sim.mean[g] === sim.meanS[g]) sim.still[g]++; else sim.still[g] = 0;   // nearly still for a few seconds counts too
+  if (sim.easy && sim.lull[g] > CALM && sim.still[g] > 0) sim.still[g] = Math.min(250, sim.still[g] + sim.easy - 1);   // it only comes by once in so many steps
   if (sim.still[g] > 160) { sim.sleep[g] = 1; for (let k = o * 3; k < (o + M) * 3; k++) q[k] = p[k]; }
 }
 
@@ -123,6 +125,7 @@ export class GuideSim {
     this.time = 0; this.acc = 0; this.cost = 0; this.moved = this.changed = this.share = 1; this.winds = []; this.anyDirty = true; this.awake = G; this.rnd = makeRng(seed);
     this.gHead = [0, -1, 0]; this.toBody = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
     this.bend = 0.15; this.vol.fill(1); this.air = new Float32Array(G); this.face = new Uint8Array(G).fill(1); this.sideS = new Float32Array(G).fill(1); this.faceS = new Float32Array(G).fill(1); this.tries = new Uint8Array(G); this.top = new Uint8Array(G); this.faceBox = { z: 0.02, y: 1.31, w: 0.056 };
+    this.easy = AANRAAK ? 4 : 0; this.lull = new Uint8Array(G); this.count = 0;   // phone: hair that hardly moves takes one step in four, a quarter of her head at a time
     this.buildRootDensity(); this.buildLocks(); this.buildRootFrames();
   }
   buildRootDensity() {
@@ -178,7 +181,7 @@ export class GuideSim {
   }
   // On which side of her face this hair hangs: where its remembered line passes her brow, not the side of the parting it grows on. One side for the whole hair, or it would be folded.
   pickSide(g) { if (this.way && this.way.fore[g] > 0.3) { this.faceS[g] = this.sideS[g]; return; } const { r, M, faceBox: fb } = this, o = g * M; let m = 0, n = 0; for (let i = 2; i < this.live[g]; i++) { const k = (o + i) * 3; if (r[k + 1] > fb.y + 0.02 || r[k + 2] < fb.z - 0.02) continue; if (r[k + 1] < fb.y - 0.08) break; m += r[k]; n++; } this.faceS[g] = n && Math.abs(m) > 0.012 * n ? Math.sign(m) : this.sideS[g]; }
-  wake(g, act = 0) { this.sleep[g] = 0; this.still[g] = 0; if (act > this.act[g]) this.act[g] = act; }
+  wake(g, act = 0) { this.sleep[g] = 0; this.still[g] = 0; if (act > 0) this.lull[g] = 0; if (act > this.act[g]) this.act[g] = act; }
   wakeAll(act = 0) { for (let g = 0; g < this.G; g++) this.wake(g, act); }
   // The cape has just gone on: strands that are now inside it are laid over it from the shoulder down, in one go.
   drape() {
@@ -214,9 +217,10 @@ export class GuideSim {
     this.lean = Math.max(smooth(0.07, 0.24, tilt), this.lean - STEP / 0.9); const lean = stiffAllT ? 0 : this.lean, soft = 1 - this.leanDamp * lean, acT = 0.9 * smooth(0.14, 0.32, tilt);
     const calm = (this.calm ?? 1) * soft, stiffAll = stiffAllT, curls = T.lock > 0.6 && T.stand < 0.9, ring = !!T.deep, sh_ = this.shell, nkTop = sh_.neck[2] > 0 ? sh_.neck[1] : -1e9, NB = sh_.N, shift = sh_.shift ?? 0, stay = sh_.stay;
     C.M = M; C.p = p; C.q = q; C.r = r; C.h = h; C.bow = bow; C.seg = seg; C.lay = lay; C.wet = wet; C.hold = hold; C.root = root; C.mode = mode; C.live = live; C.act = act; C.a = a; C.head = head; C.kRoot = kRoot; C.kGroom = kGroom; C.rFollow = rFollow; C.leader = leader; C.fall = fall; C.push = push; C.t = t; C.beat = beat; C.gd2 = gd2; C.gx = gx; C.gy = gy; C.gz = gz; C.tilt = tilt; C.winds = winds; C.level = level; C.acT = acT; C.calm = calm; C.stiffAll = stiffAll; C.curls = curls; C.ring = ring; C.nkTop = nkTop; C.shift = shift; C.gatherT = T.gather; C.curlT = T.q;
+    const easy = this.easy && !winds.length && !this.unroll && lean < 0.02 ? this.easy : 0, part = Math.ceil(G / (easy || 1)), now = easy ? this.count++ % easy : 0, from = now * part, to = from + part;
     for (let g = 0; g < G; g++) {
       if (this.sleep[g]) { if (tilt > 0.25 && this.sleepTilt !== undefined && Math.abs(tilt - this.sleepTilt) > 0.02) this.wake(g, 0); else continue; }
-      awake++;
+      awake++; if (easy && (g < from || g >= to) && this.lull[g] > CALM) continue;
       strand(this, C, g);
     }
     this.sleepTilt = tilt; this.awake = awake;
@@ -227,7 +231,7 @@ export class GuideSim {
     if (!this.anyDirty) return false;
     const { G, M, p, n1, ref, texP, texN, texA } = this; let far = 0, other = 0, n = 0;   // farthest move of a point, and largest change of anything else
     for (let g = 0; g < G; g++) {
-      if (!this.dirty[g]) continue; this.dirty[g] = 0; n++;
+      if (!this.dirty[g]) continue; this.dirty[g] = 0; n++; if (this.block) this.block[(g / this.blockOf) | 0] = 1;
       const o = g * M; let nx = ref[g * 3], ny = ref[g * 3 + 1], nz = ref[g * 3 + 2];
       let px = this.nor[g * 3], py = this.nor[g * 3 + 1], pz = this.nor[g * 3 + 2];
       for (let i = 0; i < M; i++) {

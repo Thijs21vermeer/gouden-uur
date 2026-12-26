@@ -88,7 +88,7 @@ async function again(v, loose) {
 async function leave(why, v) {
   const id = v.who.id; if (why === 'done') { delete visits[id]; seen[id] = (seen[id] || 0) + 1; shelf.note(id, { seen: seen[id] });   // a visit counts when it is finished: begun again, she is still here for the first time
     if (v.shot?.width) { const c = document.createElement('canvas'), p = v.shot, h = p.height * 0.63, w = h * 168 / 196; c.width = 168; c.height = 196; c.getContext('2d').drawImage(p, (p.width - w) / 2, p.height * 0.06, w, h, 0, 0, 168, 196); shots[id] = c; shelf.note(id, { photo: c }); } looks = shelf.fresh(looks); } else { visits[id] = v.rec; pages.coming(t('start.sub'), 1); }
-  await new Promise(r => setTimeout(r, prefs.calm ? 60 : 900)); const kept = v.rec; if (eigen) await eigen.knipte(v); canvas = v.close(); visit = null; if (eigen) return eigen.terug(v.who, why, kept); if (v.nogEens) return sit(v.who, { loose: v.nogEens.loose, fresh: true }); start();
+  await new Promise(r => setTimeout(r, prefs.calm ? 60 : 900)); if (v.closed) return;   /* somebody else sits here already */ const kept = v.rec; if (eigen) await eigen.knipte(v); canvas = v.close(); visit = null; if (eigen) return eigen.terug(v.who, why, kept); if (v.nogEens) return sit(v.who, { loose: v.nogEens.loose, fresh: true }); start();
 }
 addEventListener('beforeunload', e => { visit?.save(); if (!works() && (visit || Object.keys(visits).length)) { e.preventDefault(); e.returnValue = ''; } });
 boot().catch(e => { console.error(e); pages.coming(t('come.failed')); });

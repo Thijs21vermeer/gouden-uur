@@ -71,12 +71,15 @@ export class CameraRig {
     this.floorGoal = 0; const o = p.clone().sub(this.anchor), l = o.length(), max = 0.16; if (l > max) o.multiplyScalar(max / l);
     this.go({ ...this.goal, look: o }, seconds);
   }
+  /** Somebody wants to work: the rest of the way in a moment. */
+  hurry(sec = 0.2) { const m = this.move; if (m && m.T - m.t > sec) { m.from = { ...this.s, look: this.s.look.clone() }; m.t = 0; m.T = sec; } this.push = null; }
   get moving() { return !!this.move || Math.abs(this.floor - this.floorGoal) > 0.002; }
 
   update(dt, { hold = false, reveal = false } = {}) {
     const s = this.s, g = this.goal; this.t += dt;
+    if (hold && this.stop !== 'mirror') this.take();                            // a tool on the hair stops the camera where it is, for good: it does not go on by itself when the tool lets go
     if (this.move) {
-      if (!hold) this.move.t += dt;                                              // a tool on the hair stops the camera where it is
+      this.move.t += dt;
       const { from, to, T } = this.move, k = minJerk(this.move.t / T);
       s.az = from.az + (to.az - from.az) * k; s.el = from.el + (to.el - from.el) * k; s.fov = from.fov + (to.fov - from.fov) * k; s.ax = from.ax + (to.ax - from.ax) * k; s.ay = from.ay + (to.ay - from.ay) * k; s.look.copy(from.look).lerp(to.look, k);
       // long way round the head: swing out a little instead of skimming past her ear
@@ -89,7 +92,7 @@ export class CameraRig {
     }
     if (this.stop === 'mirror' && !this.move && Math.abs(this.aspect - this.fitted) > 0.02) { this.fitted = this.aspect; this.go(this.shoulder(this.shape), 0.4); }
     // she sways a little and her hair settles: look again now and then, and make up for it slowly when it matters
-    if (this.stop === 'mirror' && !this.move && !this.push && (this.since = (this.since || 0) + dt) > 2.5) { this.since = 0; this.shape = this.hair(); const to = this.shoulder(this.shape); if (to.look.distanceTo(s.look) > 0.012) this.go(to, 3); }
+    if (this.stop === 'mirror' && !this.move && !this.push && !hold && (this.since = (this.since || 0) + dt) > 2.5) { this.since = 0; this.shape = this.hair(); const to = this.shoulder(this.shape); if (to.look.distanceTo(s.look) > 0.012) this.go(to, 3); }
     if (this.stop !== 'mirror') this.leanX = this.leanY = 0; this.lx = damp(this.lx || 0, this.leanX || 0, 0.25, dt); this.ly = damp(this.ly || 0, this.leanY || 0, 0.25, dt);
     if (!hold) this.floor = damp(this.floor, this.floorGoal, 0.28, dt);
     // the reveal breathes very slowly; everything else stands still unless the player moves it

@@ -2,6 +2,7 @@
 //   the skin layer   the shade of the roots on her own skin, from a faint shadow when shaved bare to dark cover at 6 mm
 //   the short hairs  real hairs, about 170 on a square centimetre, each as long as the map in kort.js says at its root
 // Both take colour, wetness, foam and light from the strands that grow there, so dyed or wet hair needs nothing extra.
+import { TEL } from './render.js';
 import * as THREE from 'three';
 import { makeRng, smooth, noise3 } from './math.js';
 import { HEAD, SHADE } from './shaders.js';
@@ -47,6 +48,8 @@ export class Stoppels {
     const m = this.shade.mat, old = m.onBeforeCompile, U = this.kort.u, own = this.own = { uKortOn: { value: 0 } };
     m.onBeforeCompile = (s, r) => { old(s, r); Object.assign(s.uniforms, U, own); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uKortOn;\n${GLSL}`).replace('#include <roughnessmap_fragment>', 'if (uKortOn > .5) diffuseColor.a *= smoothstep(8., 21., kortAt(vP));\n#include <roughnessmap_fragment>'); };
   }
+  // Phone: made when she takes up the clippers and drawn unseen for a few pictures, so that the first stroke does not have to wait for it.
+  ready() { if (!TEL || this.made) return; this.make(); this.warm = 6; }
   make() {
     if (this.made) return; this.made = true; this.kort.build(); const { hr, shade, scene, kort } = this;
     // ---- the skin layer ----
@@ -74,7 +77,7 @@ diffuseColor.rgb = mix(tn, vec3(.78, .77, .75), lather * .72); diffuseColor.a *=
     for (let t = 0; t < T; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; area += 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); cum[t] = area; }
     const per = coil ? 150e4 : 185e4, all = Math.round(area * per), aP = new Float32Array(all * 3), aN = new Float32Array(all * 3), aD = new Float32Array(all * 3), aR = new Float32Array(all * 4);
     // the strands whose light and colour they borrow: those that are always worked out, however far away the camera is
-    const most = Math.floor(strands.count * 0.28), S = 0.009, grid = new Map(), key = (x, y, z) => (Math.floor(x / S) + 512) * 1048576 + (Math.floor(y / S) + 512) * 1024 + Math.floor(z / S) + 512, R = strands.root; for (let s = 0; s < most; s++) { if (strands.fine[s]) continue; const k = key(R[s * 3], R[s * 3 + 1], R[s * 3 + 2]); (grid.get(k) ?? grid.set(k, []).get(k)).push(s); }
+    const most = Math.floor(strands.count * (TEL ? TEL.least : 0.28)), S = 0.009, grid = new Map(), key = (x, y, z) => (Math.floor(x / S) + 512) * 1048576 + (Math.floor(y / S) + 512) * 1024 + Math.floor(z / S) + 512, R = strands.root; for (let s = 0; s < most; s++) { if (strands.fine[s]) continue; const k = key(R[s * 3], R[s * 3 + 1], R[s * 3 + 2]); (grid.get(k) ?? grid.set(k, []).get(k)).push(s); }
     const c = smp.centre, W = [0.12, 0.79, -0.60], up = this.kort.deep + 0.0002; let n = 0, tp = -1;
     for (let i = 0; i < all; i++) {
       // evenly spread: the i-th hair takes its share of the skin, in random order further on
@@ -92,7 +95,7 @@ diffuseColor.rgb = mix(tn, vec3(.78, .77, .75), lather * .72); diffuseColor.a *=
     const h = hr.u, U = this.u = { ...kort.u, uRes: { value: new THREE.Vector2(1, 1) }, uMinPx: { value: 1.05 }, uThick: { value: 0.00008 }, uWideK: { value: 1 }, uCoil: { value: coil ? 1 : 0 } }; for (const k of ['uHM', 'uEyeW', 'uAxis', 'tVis', 'tAlb', 'tS0', 'uPts', 'uSpr', 'uLdirW', 'uLcol', 'uAmb', 'uArea', 'uSheen', 'uDither']) U[k] = h[k];
     const m = this.hairMat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS.replace('@COIL@', '7.'), fragmentShader: FS, uniforms: U, side: THREE.DoubleSide, alphaToCoverage: true }), M = this.mesh = new THREE.Mesh(g, m), v4 = new THREE.Vector4(); M.name = 'shortHair'; M.frustumCulled = false; M.matrixAutoUpdate = false; M.renderOrder = (hr.mesh.renderOrder || 0) + 0.01; M.raycast = () => {}; M.visible = false;
     M.onBeforeRender = (r, s, cam) => {
-      r.getCurrentViewport(v4); U.uRes.value.set(v4.z, v4.w); const e = cam.matrixWorld.elements, a = M.matrixWorld.elements, d = Math.hypot(a[4] * 1.3 + a[12] - e[12], a[5] * 1.3 + a[13] - e[13], a[6] * 1.3 + a[14] - e[14]), px = U.uThick.value * cam.projectionMatrix.elements[5] * 0.5 * v4.w / Math.max(0.05, d - 0.08), f = Math.min(1, Math.max(0.22, px / 0.26)) * hr.detail; g.instanceCount = Math.round(this.n * f); U.uWideK.value = 1 / f; U.uMinPx.value = hr.minPx; m.uniformsNeedUpdate = true;
+      r.getCurrentViewport(v4); U.uRes.value.set(v4.z, v4.w); const e = cam.matrixWorld.elements, a = M.matrixWorld.elements, d = Math.hypot(a[4] * 1.3 + a[12] - e[12], a[5] * 1.3 + a[13] - e[13], a[6] * 1.3 + a[14] - e[14]), px = U.uThick.value * cam.projectionMatrix.elements[5] * 0.5 * v4.w / Math.max(0.05, d - 0.08), f = TEL ? Math.min(0.6, Math.max(0.08, px / 0.6)) : Math.min(1, Math.max(0.22, px / 0.26)) * hr.detail; g.instanceCount = Math.round(this.n * f); U.uWideK.value = 1 / f; U.uMinPx.value = hr.minPx; m.uniformsNeedUpdate = true;
     };
     scene.add(M);
   }
@@ -105,7 +108,7 @@ diffuseColor.rgb = mix(tn, vec3(.78, .77, .75), lather * .72); diffuseColor.a *=
   }
   // Every frame: only there when something was clipped.
   update(head) {
-    const on = this.kort.on; this.own.uKortOn.value = on ? 1 : 0; if (!on) { if (this.made) this.mesh.visible = this.skin.visible = false; return; } this.make(); this.mesh.visible = this.hr.mesh.visible; this.skin.visible = this.shade.mesh.visible;
+    const on = this.kort.on, warm = !on && this.warm > 0; if (warm) this.warm--; this.own.uKortOn.value = on ? 1 : 0; if (!on && !warm) { if (this.made) this.mesh.visible = this.skin.visible = false; return; } this.make(); this.mesh.visible = this.hr.mesh.visible; this.skin.visible = this.shade.mesh.visible;
     for (const m of [this.mesh, this.skin]) { m.matrix.copy(head); m.matrixWorldNeedsUpdate = true; } this.tone();
   }
   // Fair hair leaves hardly any shadow on shaved skin, black hair a clear one.

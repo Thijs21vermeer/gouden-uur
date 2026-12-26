@@ -30,7 +30,7 @@ export class Masker {
   plaats(p) { const U = this.S.surface, x = Math.abs(p.x - U.mid.x) / U.gap, y = (p.y - U.mid.y) / U.gap, z = U.zoneOf?.(p) || ''; return z === 'forehead' || y > 0.35 ? 'op haar voorhoofd' : z === 'nose' ? 'op haar neus' : y < -1.35 && x < 0.40 ? 'op haar kin' : y < -0.95 || (x > 0.85 && y < -0.55) ? 'langs de kaak' : x > 0.85 ? 'langs de zijkant' : 'op haar wang'; }
   step() {
     return { id: 'masker', name: 'Masker', cam: 'gezicht', tools: ['kwast', 'trekken'], tool: this.leeftijd >= 1 ? 'trekken' : 'kwast', tasks: [
-      { id: 'smeren', text: () => this.waar ? `Nog een beetje ${this.waar}, met de maskerkwast.` : 'Strijk het masker met de maskerkwast op haar gezicht.', tool: 'kwast', goal: () => this.dekking },
+      { id: 'smeren', text: () => this.waar ? `Nog een beetje ${this.waar}, met de maskerkwast.` : 'Strijk het masker met de maskerkwast op haar gezicht.', tool: 'kwast', act: () => (this.zie && this.waar && this.dekking < 1 ? { text: 'Laat zien', run: () => { const v = this.zie; this.zie = null; this.ctx.view(v, 1.0); this.ctx.ui.refresh(); } } : null), goal: () => this.dekking },
       { id: 'drogen', text: 'Even wachten, het masker droogt vanaf de randen.', goal: () => this.klaar ? 1 : this.leeftijd },
       { id: 'trekken', text: 'Lostrekken: pak de rand bij haar voorhoofd en houd vast.', tool: 'trekken', goal: () => this.klaar ? 1 : this.af * 0.98 }] };
   }
@@ -44,13 +44,14 @@ export class Masker {
   get vel() { if (!this._vel) { this._vel = new Vel(this.S, null, this.guard); this.ctx.onHead.add(this._vel.mesh); } return this._vel; }
   enter() { this.S.thick = true; this.vel; }
   leave() { this.loslaten(); }
-  pick() { this.mik = null; this.hoog = 1; this.H.vingers.weg(); }
+  /** Lostrekken in the hand: her face a little from the side. After that the camera stays, until the next step. */
+  pick(tool) { if (tool === 'trekken') this.ctx.view({ at: { rest: this.midden() }, az: -15, el: 3, dist: 0.57, fov: 26 }, 1.2); this.mik = null; this.hoog = 1; this.H.vingers.weg(); }
 
   richt(c) { if (!c.hit) return; const U = this.S.surface, m = this.mik ||= { at: V(), n: V(), rest: V(), nieuw: true }; m.rest.copy(c.hit.rest); U.toRest(c.hit.point, m.at); U.dirToRest(c.hit.normal, m.n).normalize(); m.t = this.t; }
   hover(c) { this.set = c.set; if (c.tool === 'kwast') this.richt(c); else if (c.tool === 'trekken' && this.leeftijd >= 1 && !this.klaar && !this.bezig) this.ctx.ui.label(this.F > 0.02 ? 'Verder trekken' : 'Houd vast', () => this.randpunt(), 0.3, 'masker'); }
   down(c) {
     this.set = c.set; if (!c.hit) return false; if (this.klaar) return false;
-    if (c.tool === 'trekken') { if (this.leeftijd < 1) { const d = this.dekking; if (d >= BIJNA && d < 1) { this.ctx.ui.label('Eerst nog een randje insmeren', this.ctx.anchor(c.hit), 1.8, 'masker'); this.stilT = 9; if (this.wenk) this.wenk.t = 9; return false; } this.ctx.ui.label(d < 1 ? 'Eerst insmeren' : 'Nog even drogen', this.ctx.anchor(c.hit), 1.4, 'masker'); return false; } this.bezig = true; this.ctx.view({ at: { rest: this.midden() }, az: -15, el: 3, dist: 0.47, fov: 26 }, 1.2); this.ctx.feel.hold(this.greep()); return true; }
+    if (c.tool === 'trekken') { if (this.leeftijd < 1) { const d = this.dekking; if (d >= BIJNA && d < 1) { this.ctx.ui.label('Eerst nog een randje insmeren', this.ctx.anchor(c.hit), 1.8, 'masker'); this.stilT = 9; if (this.wenk) this.wenk.t = 9; return false; } this.ctx.ui.label(d < 1 ? 'Eerst insmeren' : 'Nog even drogen', this.ctx.anchor(c.hit), 1.4, 'masker'); return false; } this.bezig = true; this.ctx.feel.hold(this.greep()); return true; }
     if (this.leeftijd > 0.35) { this.ctx.ui.label(this.leeftijd >= 1 ? 'Het is droog. Pak lostrekken' : 'Het is al aan het drogen', this.ctx.anchor(c.hit), 1.4, 'masker'); return false; }
     this.richt(c); this.drukt = true; this.lading = 1; this.weg = 0; this.vloei = 0; this.zaad = this.ctx.rand() * 90; this.eerst = true; this.rit.set(0, 0, 0); this.vorig = c.hit.rest.clone(); this.ctx.audio.loop('huid_brush', true, { intensity: 0.3 }); return true;
   }
@@ -66,13 +67,13 @@ export class Masker {
   /** From sixty percent on, when the brush has rested for four seconds, a soft outline in the colour of the mask shows where she is still bare. */
   wijs(dt) {
     const W = this.wenk; this.stilT = this.drukt || this.leeftijd > 0 ? 0 : (this.stilT || 0) + dt; if (W) { W.t += dt; W.m.material.opacity = 0.8 * Math.sin(Math.PI * clamp(W.t / 1.8)) ** 2; W.m.visible = W.t < 1.8 && (this.stilT > 0 || W.bijna) && !this.leeftijd; }
-    // nearly done: at once, also under way, with words, and what lies out of sight is turned towards us
+    // nearly done: at once, also under way, with words. What lies out of sight gets a button in the bar: the camera does not turn by itself
     if ((this.kijkT = (this.kijkT || 0) + dt) > 0.4 && !this.leeftijd && !this.klaar && (!W || W.t > 2.6)) {
       this.kijkT = 0; const d = this.S.sp ? this.dekking : 0; if (d >= BIJNA && d < 1) {
         let p = null; for (let i = 0; i < 4 && !p; i++) p = kaal(this.S, this.guard, 'mask', WAAR, 0.12, this.ctx.rand); if (!p) { this.genoeg = true; this.waar = null; this.ctx.ui.refresh(); return; }   // only crumbs left
         const U = this.S.surface, h = U.nearest(p, 0.02); if (!h) return; const n = h.restNormal, w = U.toWorld(p, V()), oog = V().setFromMatrixPosition(this.ctx.look.camera.matrixWorld).sub(w).normalize(), recht = n.clone().transformDirection(U.headMatrix).dot(oog), waar = this.plaats(p);
-        if (recht < 0.35) { if (this.stilT < 0.9) return; this.ctx.view({ at: { rest: this.midden().lerp(p, 0.3) }, az: clamp(Math.atan2(n.x, n.z) * 57.3 * 0.8, -58, 58), el: clamp(Math.asin(clamp(n.y, -1, 1)) * 57.3 * 0.6, -26, 26), dist: 0.52, fov: 26 }, 1.0); }
-        this.omlijn(h); this.wenk.bijna = true; const vast = h.rest.clone(); this.ctx.ui.label(`Nog een beetje ${waar}`, () => U.toWorld(vast, this._w ||= V()), 2.2, 'masker'); if (waar !== this.waar) { this.waar = waar; this.ctx.ui.refresh(); } return;
+        this.zie = recht < 0.35 ? { at: { rest: this.midden().lerp(p, 0.3) }, az: clamp(Math.atan2(n.x, n.z) * 57.3 * 0.8, -58, 58), el: clamp(Math.asin(clamp(n.y, -1, 1)) * 57.3 * 0.6, -26, 26), dist: 0.52, fov: 26 } : null;
+        this.omlijn(h); this.wenk.bijna = true; const vast = h.rest.clone(); this.ctx.ui.label(`Nog een beetje ${waar}`, () => U.toWorld(vast, this._w ||= V()), 2.2, 'masker'); if (waar !== this.waar || !!this.zie !== this.zei) { this.waar = waar; this.zei = !!this.zie; this.ctx.ui.refresh(); } return;
       } if (this.waar) { this.waar = null; this.ctx.ui.refresh(); }
     }
     if (this.stilT < 4 || (W && W.t < 3)) return; const d = this.dekking; if (d < 0.6 || d >= BIJNA || !this.S.sp) return; if (W) W.bijna = false; const p = kaal(this.S, this.guard, 'mask', WAAR, 0.12, this.ctx.rand), U = this.S.surface, h = p && U.nearest(p, 0.02); if (!h) return;
@@ -119,7 +120,7 @@ export class Masker {
     // her skin comes along a little before it lets go
     const D = S.dents, tr = this.bezig ? 0.0004 + 0.0017 * Math.max(this.rek, this.span) : 0, X = V().crossVectors(v.T, v.uit).normalize(), f = v.front; for (let i = 0; i < 3; i++) { const h = tr > 1e-5 && this.F < 0.96 && U0(S, f, X, (i - 1) * 0.034); if (h) D[i].set({ point: h, radius: 0.0125, depth: -tr, axis: X, length: 0.014, move: V().copy(v.T).multiplyScalar(-0.0010 * this.rek) }); else D[i].off(); }
     this.ctx.client.wince?.(this.bezig ? 0.10 + 0.30 * this.rek + 0.35 * this.schok : 0, 0); this.af = this.F; if (this.bezig || this.F > 0.03) this.hand(v.eind, v.richt, v.uit);
-    if (this.F > 0.985 && !this.klaar) { this.klaar = true; this.af = 1; this.vrij = 0; this.ctx.view({ at: { rest: this.midden() }, az: -15, el: 3, dist: 0.57, fov: 26 }, 0.9); for (const d of D) d.off(); this.bezig = false; this.ctx.client.wince?.(0); this.ctx.audio.play('huid_peel_off', { intensity: 0.9 }); this.ctx.audio.play('client_sigh', { intensity: 0.5 }); this.ctx.feel.shine(S.surface.toWorld(this.midden(), V()), 0.06); }
+    if (this.F > 0.985 && !this.klaar) { this.klaar = true; this.af = 1; this.vrij = 0; for (const d of D) d.off(); this.bezig = false; this.ctx.client.wince?.(0); this.ctx.audio.play('huid_peel_off', { intensity: 0.9 }); this.ctx.audio.play('client_sigh', { intensity: 0.5 }); this.ctx.feel.shine(S.surface.toWorld(this.midden(), V()), 0.06); }
   }
   /** How far it has to fold for the hand to come towards us: under her chin straight up from the skin would be down, out of the picture. */
   naarOns(v) { const M = this.ctx.look.camera.matrixWorld, U = this.S.surface, d = U.dirToRest(V().setFromMatrixColumn(M, 2), V()).normalize().addScaledVector(U.dirToRest(V().setFromMatrixColumn(M, 1), V()).normalize(), -0.30); return clamp(Math.atan2(d.dot(v.uit), -d.dot(v.T)), 0.35, 2.36); }
@@ -130,7 +131,7 @@ export class Masker {
   uitzwaai(dt) {
     this.vrij += dt; const v = this.vel, M = this.ctx.look.camera.matrixWorld, U = this.S.surface, as = i => U.dirToRest(V().setFromMatrixColumn(M, i), V()).normalize(), x = as(0), y = as(1), z = as(2), t = this.vrij, op = clamp(t / 0.70), weg = sm(2.2, 3.0, t), H = this.midden().addScaledVector(y, 0.098 - 0.10 * weg).addScaledVector(z, 0.075 + 0.05 * weg).addScaledVector(x, -0.030 + 0.42 * weg), draai = 0.22 * Math.sin(t * 1.5) * sm(0.5, 1.2, t), c = Math.cos(draai), s = Math.sin(draai);
     v.leg({ f: 0.999, turn: this.vouw = to(this.vouw, 1.75, 0.4, dt), los: 0.014, rek: 0, knijp: 0.86, wind: 0.4, hand: this.lang = to(this.lang ?? 0.082, 0.082, 0.25, dt), zw: this.zwaar(), los2: { k: op, H, pak: V().addScaledVector(x, 0.044).addScaledVector(y, -0.007), X: V().addScaledVector(x, -c).addScaledVector(z, s), Y: y, Z: V().addScaledVector(z, -c).addScaledVector(x, -s), zwaai: 1.0 * Math.exp(-Math.max(0, t - 0.4) * 2.4) * Math.sin(t * 6.5) - 0.9 * weg } });
-    this.hand(v.eind, v.richt, v.uit); v.mesh.material.userData.door.value = sm(0.15, 0.8, t); if (t > 3.0) { this.opruimen(); this.H.vingers.weg(); this.ctx.view(null, 1.2); }
+    this.hand(v.eind, v.richt, v.uit); v.mesh.material.userData.door.value = sm(0.15, 0.8, t); if (t > 3.0) { this.opruimen(); this.H.vingers.weg(); }
   }
   /** The mask is gone from her: what stays is fresh skin. */
   opruimen() { const S = this.S; this.vrij = undefined; for (const z of WAAR) { const q = S.surface.zone(z), h = S.surface.nearest(q.centre, 0.09); if (h) { S.paint('glow', h, q.radii.x * 1.5, 0.45, { hardness: 0.1 }); S.paint('red', h, q.radii.x * 1.2, 0.10, { hardness: 0.1 }); } } S.clear('mask'); S.clear('dirt'); this._vel?.weg(); this.leeftijd = 0; S.U.uMaskKind.value.y = 0; }

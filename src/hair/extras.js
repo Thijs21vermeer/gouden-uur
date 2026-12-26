@@ -1,4 +1,5 @@
 // Things that belong to the hair but are not strands on the head: cut locks, foam, drips, scalp shade, section clips.
+import { TEL, byRows, needRows } from './render.js';
 import * as THREE from 'three';
 import { HEAD, SHADE } from './shaders.js'; import { edgeDistance } from './scalp.js';
 import { clamp, smooth, hash1, makeRng } from './math.js';
@@ -38,11 +39,11 @@ export class Fallen {
     this.hr = hr; this.max = maxPieces; this.maxLocks = maxLocks; const rows = Math.ceil(maxPieces / PER_ROW); this.pos = new Float32Array(PER_ROW * PTS * rows * 4); this.lk = new Float32Array(4 * maxLocks * 4);
     this.st = new Float32Array(maxLocks * 14); this.col = new Uint8Array(maxPieces * 4); this.info = new Float32Array(maxPieces * 2); this.len = new Float32Array(maxPieces); this.low = new Uint8Array(maxPieces); this.gap = new Float32Array(maxPieces); this.beat = this.busy = 0; this.turns = 1; this.n = 0; this.locks = 0; this.rnd = makeRng(99); this.body = body; this.sweepT = 0;
     const mk = (d, w, h) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-    this.tP = mk(this.pos, PER_ROW * PTS, rows); this.tL = mk(this.lk, 4, maxLocks); const u = hr.u;
+    this.tP = mk(this.pos, PER_ROW * PTS, rows); this.tL = mk(this.lk, 4, maxLocks); if (TEL) { byRows(this.tP); byRows(this.tL); } const u = hr.u;
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: HEAD + FALL_VS, fragmentShader: fs, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { tFall: { value: this.tP }, tLock: { value: this.tL }, uRes: u.uRes, uMinPx: u.uMinPx, uWidth: u.uWidth, uRows: { value: 12 }, uLdirW: u.uLdirW, uLcol: u.uLcol, uAmb: u.uAmb, uArea: u.uArea, uSheen: u.uSheen, uDither: u.uDither, uExposureFix: u.uExposureFix } });
     const g = this.geo = new THREE.InstancedBufferGeometry(), v = new Float32Array(ROWS * 6), ix = []; for (let j = 0; j < ROWS; j++) { v.set([-1, j, 0, 1, j, 0], j * 6); if (j < ROWS - 1) ix.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setIndex(ix); this.aCol = new THREE.InstancedBufferAttribute(this.col, 4, true); this.aInfo = new THREE.InstancedBufferAttribute(this.info, 2); g.setAttribute('aCol', this.aCol); g.setAttribute('aInfo', this.aInfo); g.instanceCount = 0;
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'cutHair'; this.mesh.frustumCulled = false; this.mesh.raycast = () => {}; const v4 = new THREE.Vector4(); this.mesh.onBeforeRender = r => { r.getCurrentViewport(v4); u.uRes.value.set(v4.z, v4.w); u.uMinPx.value = 1; this.mat.uniforms.uRows.value = this.rows(); this.mat.uniformsNeedUpdate = true; }; hr.scene.add(this.mesh);
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'cutHair'; this.mesh.frustumCulled = false; this.mesh.raycast = () => {}; const v4 = new THREE.Vector4(); this.mesh.onBeforeRender = r => { if (TEL) { needRows(r, this.tP, Math.ceil(this.n / PER_ROW)); needRows(r, this.tL, this.locks); } r.getCurrentViewport(v4); u.uRes.value.set(v4.z, v4.w); u.uMinPx.value = 1; this.mat.uniforms.uRows.value = this.rows(); this.mat.uniformsNeedUpdate = true; }; hr.scene.add(this.mesh);
   }
   // Points along each hair: enough for its turns, fewer when very many lie about.
   rows() { const m = this.wound ? clamp(Math.floor(3e5 / Math.max(1, this.n)), 28, ROWS) : 12; if (m !== this.drawn) { this.drawn = m; this.geo.setDrawRange(0, (m - 1) * 6); } return m; }

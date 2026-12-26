@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { tryGLB } from '../look/room.js';
 import { wake, texturesOf } from '../look/pictures.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 const D = Math.PI / 180, V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Same exposure as the baked light of the salon (room.js). */
@@ -78,7 +79,7 @@ export async function loadHal({ renderer, scene, assets = 'assets/', onProgress 
   if (!group.parent) scene.add(group); group.updateMatrixWorld(true);
 
   // ---- reflections: the hall as it is now, seen from its middle, and from the place of the looking glass
-  const spiegel = N('hal_spiegel'), cubeRT = new THREE.WebGLCubeRenderTarget(640, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter }), cube = new THREE.CubeCamera(0.12, 40, cubeRT), back = spiegel ? glass(cubeRT.texture) : null; let env = null, stale = 2;
+  const spiegel = N('hal_spiegel'), cubeRT = new THREE.WebGLCubeRenderTarget(AANRAAK ? 384 : 640, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter }), cube = new THREE.CubeCamera(0.12, 40, cubeRT), back = spiegel ? glass(cubeRT.texture) : null; let env = null, stale = 2;
   if (spiegel) { spiegel.material.dispose(); all.delete(spiegel.material); spiegel.material = back; all.add(back); const b = new THREE.Box3().setFromObject(spiegel); b.getCenter(cube.position); cube.position.x = b.max.x + 0.02; back.uniforms.uAt.value.copy(cube.position); }
   const shine = m => 1.45 / GAIN * (m.userData.glans || 1), lit = [...all].filter(m => m.isMeshStandardMaterial);
   /** Everything in the scene that is not the hall or the view is put out for a moment. */

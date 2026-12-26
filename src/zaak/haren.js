@@ -13,6 +13,8 @@ import { vraag, gz, MERK, K8, BY } from './lezer.js';
 import { AANRAAK } from '../tel/telefoon.js';
 import { stof } from './uiterlijk.js';
 
+// On a phone her whole head is a hundred dots high: fewer strands, each as much wider, and as few points as the bend of a strand asks for. What was worked out for the strands was more work there than the picture itself.
+const DOT = AANRAAK ? .95 : .62, LEAST = AANRAAK ? .045 : .06, CAST = AANRAAK ? .06 : .12, SELF = AANRAAK ? .1 : .2, MAP = AANRAAK ? 768 : 1024;
 const KN = [0, 3, 7], clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const GETAL = ['uL', 'uFlat', 'uCoh', 'uClump', 'uLockR', 'uFrizz', 'uPow', 'uRamp', 'uRib', 'uSway', 'uTie', 'uLie', 'uGloss', 'uSheen', 'uSigma', 'uNape', 'uLockAO', 'uWidth'], RIJ = ['uDeep', 'uAxis', 'uVMin', 'uVInv'];
 
@@ -68,15 +70,17 @@ const plaat = (d, w, h, type = THREE.FloatType) => { const t = new THREE.DataTex
 let samen = null;
 function gemeen(renderer) {
   if (samen?.renderer === renderer) return samen; samen?.weg(); const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), ss = new THREE.Scene(), sMesh = new THREE.Mesh(); quad.frustumCulled = sMesh.frustumCulled = false; qs.add(quad); ss.add(sMesh); qs.matrixWorldAutoUpdate = false;
-  const rt = new THREE.WebGLRenderTarget(1024, 1024, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rt.depthTexture = new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType);
+  const rt = new THREE.WebGLRenderTarget(MAP, MAP, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rt.depthTexture = new THREE.DepthTexture(MAP, MAP, THREE.UnsignedIntType);
   const geos = new Map();   // a strand of P points; the same for everybody with that many
   const G = samen = { renderer, quad, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), ss, sMesh, rt, scam: new THREE.OrthographicCamera(-.4, .4, .4, -.4, .01, 2),
-    streng(P) { const g = new THREE.InstancedBufferGeometry(), R = P * 2 - 1; let b = geos.get(P); if (!b) { const v = new Float32Array(R * 6), ix = new Uint16Array((P - 1) * 18); let n = 0; for (let j = 0; j < R; j++) v.set([-1, j / 2, 0, 1, j / 2, 0], j * 6); const link = (a, b) => { ix.set([a * 2, a * 2 + 1, b * 2, a * 2 + 1, b * 2 + 1, b * 2], n); n += 6; }; for (let j = 0; j < P - 1; j++) link(j * 2, j * 2 + 2); for (let j = 0; j < R - 1; j++) link(j, j + 1); geos.set(P, b = [v, ix]); } g.setAttribute('position', new THREE.BufferAttribute(b[0], 3)); g.setIndex(new THREE.BufferAttribute(b[1], 1)); return g; },
+    streng(P) { const g = new THREE.InstancedBufferGeometry(), R = P * 2 - 1; let b = geos.get(P); if (!b) { const v = new Float32Array(R * 6), half = Math.ceil((P - 1) / 2), ix = new Uint16Array((P - 1) * 18 + half * 6); let n = 0; for (let j = 0; j < R; j++) v.set([-1, j / 2, 0, 1, j / 2, 0], j * 6); const link = (a, b) => { ix.set([a * 2, a * 2 + 1, b * 2, a * 2 + 1, b * 2 + 1, b * 2], n); n += 6; }; for (let j = 0; j < P - 1; j++) link(j * 2, j * 2 + 2); for (let j = 0; j < R - 1; j++) link(j, j + 1); for (let j = 0; j < P - 1; j += 2) link(j * 2, Math.min(j + 2, P - 1) * 2); geos.set(P, b = [v, ix]); } g.setAttribute('position', new THREE.BufferAttribute(b[0], 3)); g.setIndex(new THREE.BufferAttribute(b[1], 1)); return g; },
     lichten(scene) { // the lights that hang in the room, looked for now and then
       const nu = performance.now(); if (this.scene !== scene || nu - this.sinds > 4000) { this.scene = scene; this.sinds = nu; this.lijst = []; scene.traverse(o => { if (o.isDirectionalLight) this.lijst.push(o); }); }
       const env = scene.environment; if (env !== this.env) { this.env = env; this.rondom = env ? rondom(renderer, scene) : null; } return this; },
-    weg() { quad.geometry.dispose(); rt.depthTexture.dispose(); rt.dispose(); samen = null; } }; return G;
+    weg() { quad.geometry.dispose(); rt.depthTexture.dispose(); rt.dispose(); this.scene = this.lijst = this.env = null; samen = null; } }; return G;
 }
+/** The salon closes: what everybody shared held on to the whole of it. */
+export function vergeet() { samen?.weg(); samen = null; }
 /** What the surroundings throw on a white ball from six sides (as HairRenderer.captureEnvironment). */
 function rondom(r, scene) {
   const s = new THREE.Scene(); s.environment = scene.environment; s.environmentRotation.copy(scene.environmentRotation); const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })); s.add(ball);
@@ -101,7 +105,7 @@ export class Haren {
     this.maat = (r, m) => { r.getCurrentViewport(v4); u.uRes.value.set(v4.z, v4.w); if (m) m.uniformsNeedUpdate = true; return v4.w; };
     mesh.onBeforeRender = (r, s, cam) => { this.vooraf(s, cam); this.maat(r, this.m.haar); u.uMinPx.value = 1.05; };
     // a third of the strands is enough for a shadow, each as much wider
-    mesh.onBeforeShadow = r => { const k = Math.min(n, Math.max(1, Math.round(kop.N0 * .12))); g.instanceCount = k; g.setDrawRange(0, few); u.uMinPx.value = 1; u.uScale.value = 1.8 * kop.N0 / k; this.maat(r, this.m.werp); };
+    mesh.onBeforeShadow = r => { const k = Math.min(n, Math.max(1, Math.round(kop.N0 * CAST))); g.instanceCount = k; g.setDrawRange(0, few); u.uMinPx.value = 1; u.uScale.value = 1.8 * kop.N0 / k; this.maat(r, this.m.werp); };
     this.rustBeen = { head: hoofd, neck: nek, chest: borst }; this.af = V(...stoel); this.H = new THREE.Matrix4(); this.Hi = new THREE.Matrix4(); this.lit = V(9, 9, 9); this.gezien = []; this.posNo = 0; this.lightNo = 0; this.licht0 = true; this.zw = V(); this.vz = V(); this.snel = V(); this.q = [new THREE.Matrix4(), V(), V()];
     this.pas(this.m.weeg, this.rtW); this.pas(this.m.punt, this.rust);
   }
@@ -119,37 +123,40 @@ export class Haren {
     zw.addScaledVector(vz, dt); vz.x += (-snel.x * 26 - 62 * zw.x - 7 * vz.x) * h; vz.z += (-(snel.z + (S?.v ?? 0) * .10) * 20 - 62 * zw.z - 7 * vz.z) * h; vz.y = 0; zw.clampLength(0, .30); T.set(zw.x, 0, zw.z).multiplyScalar(this.kop.slag ? .75 : 1); u.uZwaai.value.copy(T).transformDirection(Hi).multiplyScalar(T.length());
     // only when something moved further than a tenth of a millimetre or so
     const k = this.key ??= new Float32Array(27).fill(9); let ver = 0, i = 0; for (const e of [u.uNek.value.elements, u.uBorst.value.elements]) for (let c = 0; c < 4; c++) for (let j = 0; j < 3; j++, i++) ver += Math.abs(e[c * 4 + j] - k[i]); for (const x of u.uZwaai.value) { ver += Math.abs(x - k[i]) * .1; i++; }
-    if (ver > 2e-4) { i = 0; for (const e of [u.uNek.value.elements, u.uBorst.value.elements]) for (let c = 0; c < 4; c++) for (let j = 0; j < 3; j++, i++) k[i] = e[c * 4 + j]; for (const x of u.uZwaai.value) k[i++] = x; this.buigNu = true; }
+    if (ver > (AANRAAK ? 6e-4 * Math.max(1, this.ver || 1) : 2e-4)) { i = 0; for (const e of [u.uNek.value.elements, u.uBorst.value.elements]) for (let c = 0; c < 4; c++) for (let j = 0; j < 3; j++, i++) k[i] = e[c * 4 + j]; for (const x of u.uZwaai.value) k[i++] = x; this.buigNu = true; }
     if (this.buigNu && (this.inBeeld > 0 || !this.posNo)) this.buig(); if (this.inBeeld > 0) this.inBeeld--; this.oud = true;
   }
-  buig() { this.buigNu = false; this.pas(this.m.buig, this.pos); this.u.tPos.value = this.pos.texture; this.posNo++; }
+  /** On a phone only the strands that are drawn from here are bent along. */
+  buig() { this.buigNu = false; const rows = AANRAAK ? Math.min(this.rows, Math.ceil(Math.max(this.nodig || 0, this.kop.N0 * CAST + 1) / this.u.uSpr.value)) : this.rows; this.gebogen = rows * this.u.uSpr.value; this.pas(this.m.buig, this.pos, rows); this.u.tPos.value = this.pos.texture; this.posNo++; }
 
   /** Before this camera draws: how many strands, light in the hair if it has changed, the colours this camera sees. */
   vooraf(scene, cam) {
     const { u, kop, mesh, renderer: r } = this, m = mesh.matrixWorld.elements, e = cam.matrixWorld.elements, b = kop.bounds, H = this.maat(r), ax = m[0] * b[0] + m[4] * b[1] + m[8] * b[2] + m[12] - e[12], ay = m[1] * b[0] + m[5] * b[1] + m[9] * b[2] + m[13] - e[13], az = m[2] * b[0] + m[6] * b[1] + m[10] * b[2] + m[14] - e[14];
-    this.inBeeld = 12; if (this.buigNu) this.buig(); const dist = Math.max(.05, Math.hypot(ax, ay, az) - .08), k = cam.projectionMatrix.elements[5] * .5 * H / dist, px = kop.getal.uWidth * k, f0 = clamp(px / .62, .06, 1), n = Math.max(1, Math.min(this.n, Math.round(kop.N0 * f0))), g = mesh.geometry;
+    this.inBeeld = 12; if (this.buigNu && !AANRAAK) this.buig(); const dist = Math.max(.05, Math.hypot(ax, ay, az) - .08), k = cam.projectionMatrix.elements[5] * .5 * H / dist, px = kop.getal.uWidth * k, f0 = clamp(px / DOT, LEAST, 1), n = Math.max(1, Math.min(this.n, Math.round(kop.N0 * f0))), g = mesh.geometry;
+    if (AANRAAK) { this.ver = dist; this.nodig = Math.max(n, (this.nodig || 0) * .97); if (this.buigNu || n > (this.gebogen || 0)) { this.nodig = Math.max(this.nodig, n * 1.15); this.buig(); } }
     if (this.oud) { this.oud = false; this.belicht(scene); } this.kleur(cam, n, e);
-    g.instanceCount = n; const fijn = k * kop.bow * (kop.P0 / this.P) ** 2 > .9; g.setDrawRange(fijn ? this.few : 0, fijn ? this.few * 2 : this.few); const vol = n === this.n; u.uKeep.value = vol ? 1e9 : n; u.uWide.value = (vol ? 1 : 1.06) * kop.N0 / n; this.getekend = n;
+    g.instanceCount = n; const fijn = k * kop.bow * (kop.P0 / this.P) ** 2, grof = AANRAAK && fijn < .17; if (fijn > .9) g.setDrawRange(this.few, this.few * 2); else if (grof) g.setDrawRange(this.few * 3, Math.ceil((this.P - 1) / 2) * 6); else g.setDrawRange(0, this.few); const vol = n === this.n; u.uKeep.value = vol ? 1e9 : n; u.uWide.value = (vol ? 1 : 1.06) * kop.N0 / n; this.getekend = n;
   }
   belicht(scene) {
     const { u, C, kop, q: [, T] } = this, L = C.lichten(scene), inv = this.mInv ??= new THREE.Matrix4(), z = this.zon(), S = [], rot = this.mesh.matrixWorld; inv.copy(rot).invert();
     for (const l of L.lijst) if (l.visible && l.intensity > 0) S.push([l, l.intensity * (l.color.r + l.color.g + l.color.b) * (l.castShadow ? 1.5 : 1)]); S.sort((a, b) => b[1] - a[1]);
     for (let i = 0; i < 3; i++) { const l = S[i]?.[0], c = u.uLcol.value[i], d = u.uLdirW.value[i]; if (!l) { c.set(0, 0, 0); continue; } d.setFromMatrixPosition(l.matrixWorld).sub(T.setFromMatrixPosition(l.target.matrixWorld)).normalize(); c.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity * z); u.uArea.value[i] = .004; u.uLdir.value[i].copy(d).transformDirection(inv); }
     const sterk = scene.environmentIntensity ?? 1; for (let i = 0; i < 6; i++) if (L.rondom) u.uAmb.value[i].copy(L.rondom[i]).multiplyScalar(sterk);
-    if (!this.licht0 && (this.lit.distanceToSquared(u.uLdir.value[0]) < .004 || (this.wacht = (this.wacht || 0) + 1) < 5)) return; this.licht0 = false; this.wacht = 0; this.lit.copy(u.uLdir.value[0]);
+    if (!this.licht0 && (this.lit.distanceToSquared(u.uLdir.value[0]) < .004 || (this.wacht = (this.wacht || 0) + 1) < (AANRAAK ? 12 : 5))) return; this.licht0 = false; this.wacht = 0; this.lit.copy(u.uLdir.value[0]);
     // the shadow of the hair on itself, as seen from the light
-    const { renderer: r } = this, d = u.uLdir.value[0], c = C.scam, b = kop.bounds, s = b[3], keep = r.getRenderTarget(), auto = r.autoClear, sh = r.shadowMap.enabled, nS = Math.min(this.n, Math.round(kop.N0 * .2)); r.shadowMap.enabled = false; r.autoClear = false;
+    const { renderer: r } = this, d = u.uLdir.value[0], c = C.scam, b = kop.bounds, s = b[3], keep = r.getRenderTarget(), auto = r.autoClear, sh = r.shadowMap.enabled, nS = Math.min(this.n, Math.round(kop.N0 * SELF)); r.shadowMap.enabled = false; r.autoClear = false;
     c.left = c.bottom = -s; c.right = c.top = s; c.near = .01; c.far = s * 2 + .02; c.position.set(b[0] + d.x * (s + .01), b[1] + d.y * (s + .01), b[2] + d.z * (s + .01)); c.up.set(0, Math.abs(d.y) > .9 ? 0 : 1, Math.abs(d.y) > .9 ? 1 : 0); c.lookAt(b[0], b[1], b[2]); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    const pos = u.tPos.value; u.tPos.value = this.rust.texture; u.uRes.value.set(1024, 1024); u.uMinPx.value = 1.6; u.uScale.value = .9 * kop.N0 / nS; this.m.schaduw.uniformsNeedUpdate = true; this.sg.instanceCount = nS; C.sMesh.geometry = this.sg; C.sMesh.material = this.m.schaduw; r.setRenderTarget(C.rt); r.clear(); r.render(C.ss, c); r.setRenderTarget(keep); r.autoClear = auto; r.shadowMap.enabled = sh;
+    const pos = u.tPos.value; u.tPos.value = this.rust.texture; u.uRes.value.set(MAP, MAP); u.uMinPx.value = 1.6; u.uScale.value = .9 * kop.N0 / nS; this.m.schaduw.uniformsNeedUpdate = true; this.sg.instanceCount = nS; C.sMesh.geometry = this.sg; C.sMesh.material = this.m.schaduw; r.setRenderTarget(C.rt); r.clear(); r.render(C.ss, c); r.setRenderTarget(keep); r.autoClear = auto; r.shadowMap.enabled = sh;
     u.uSM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).premultiply(BIAS); u.uSoft.value = .0028 / (s * 2); u.uRange.value = c.far - c.near; this.pas(this.m.licht, this.rtL); u.tPos.value = pos; this.lightNo++;
   }
   /** Which strand points this camera can see, and their colours. Kept for two cameras, the picture and the mirror. */
   kleur(cam, n, e) {
     const { u, mesh } = this, eye = (this.eye ??= V()).set(e[12], e[13], e[14]).applyMatrix4((this.inv ??= new THREE.Matrix4()).copy(mesh.matrixWorld).invert()), rij = n / u.uSpr.value; let v = this.gezien.find(v => v.cam === cam);
     if (!v) { if (this.gezien.length < 2) this.gezien.push(v = { rt: doek(this.w, this.rows, THREE.UnsignedByteType), col: doek(this.w, this.rows, THREE.HalfFloatType), eye: V(9, 9, 9), key: new Float32Array(56), nu: new Float32Array(56) }); else v = this.gezien[0].laatst < this.gezien[1].laatst ? this.gezien[0] : this.gezien[1]; v.cam = cam; v.no = -1; } v.laatst = performance.now();
-    if (v.no !== this.lightNo || n > v.n || v.eye.distanceToSquared(eye) > 4e-4) { u.uEye.value.copy(eye); this.pas(this.m.zie, v.rt, rij); v.eye.copy(eye); v.no = this.lightNo; v.n = n; v.key[0] = NaN; }
+    if (v.no !== this.lightNo || n > v.n || v.eye.distanceToSquared(eye) > (AANRAAK && this.ver > 1.1 ? 3.6e-3 : 4e-4)) { u.uEye.value.copy(eye); this.pas(this.m.zie, v.rt, rij); v.eye.copy(eye); v.no = this.lightNo; v.n = n; v.key[0] = NaN; }
     u.uHM.value.copy(mesh.matrixWorld); u.uMVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(u.uHM.value); u.uEyeW.value.set(e[12], e[13], e[14]);
     const w = v.nu; w[0] = this.posNo; w[1] = this.lightNo; w[2] = n; w.set(u.uMVP.value.elements, 3); w.set(u.uHM.value.elements, 19); let i = 35; for (const c of u.uLcol.value) { w[i++] = c.x; w[i++] = c.y; w[i++] = c.z; } let zelfde = true; for (let c = 0; c < i && zelfde; c++) zelfde = w[c] === v.key[c];
+    if (AANRAAK && !zelfde && v.key[0] === v.key[0] && w[2] <= v.key[2] && w[1] === v.key[1]) { let d = 0; for (let c = 3; c < 35; c++) d += Math.abs(w[c] - v.key[c]); if (d < .05 && (v.sinds = (v.sinds || 0) + 1) < 3) zelfde = true; else v.sinds = 0; }   // she only breathes: her colours every third picture
     u.tSeen.value = v.rt.texture; if (!zelfde) { this.pas(this.m.kijk, v.col, rij); v.key.set(w); } u.tLook.value = v.col.texture;
   }
   dispose() { for (const k in this.t) this.t[k].dispose(); this.vol.dispose(); for (const k of ['rtW', 'rust', 'pos', 'rtL']) this[k].dispose(); for (const v of this.gezien) { v.rt.dispose(); v.col.dispose(); } this.gezien.length = 0; stof(this.renderer, 'haar', [...Object.values(this.m), this.mesh.customDepthMaterial]); this.mesh.geometry.dispose(); this.sg.dispose(); this.mesh.removeFromParent(); }

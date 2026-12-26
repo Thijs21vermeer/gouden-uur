@@ -19,9 +19,13 @@ import { W } from './woorden.nl.js';
 import { Verkeer } from './verkeer.js';
 import { AANRAAK } from '../tel/telefoon.js';
 import { Stick } from './stick.js';
+import { Zien, UIT } from './zien.js';
+import { vergeet } from './haren.js';
+import { sluit } from './lezer.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, warn = (k, e) => console.warn('[zaak]', k, e), rest = s => new Promise(r => setTimeout(r, s * 1000)), ASSETS = new URL('../../assets/', import.meta.url).href;
 const LEVEL = { laag: { max: 1.25, mirror: 0.8, shadow: 1024 }, middel: { max: 1.75, mirror: 0.9, shadow: 2048 }, hoog: { max: 2, mirror: 1, shadow: 2048 } };
+if (AANRAAK) for (const l of Object.values(LEVEL)) { l.shadow = 1024; l.mirror = Math.min(l.mirror, 0.9); }   // two shadow pictures of 2048 are 32 MB, and nobody sees the difference on six inches
 const PLACE = { huid: 'bed', wenkbrauwen: 'bed', wimpers: 'bed' };                  // the rest is done in the chair
 const SHADOW = { width: 5, depth: 7 };                                               // metres: everybody in the room stands in the light of the same lamp, not only who sits in the chair
 
@@ -109,19 +113,21 @@ function zonder() { const object = new THREE.Group(), box = new THREE.Box3(), se
 
 export class Zaak {
   constructor({ canvas, root, prefs = {}, audio = null, carriere = null, list = [], delen = {}, haar = null, huid = null }) {
-    Object.assign(this, { canvas, root, prefs, audio, C: carriere, list, delen, haar, huid }); this.F = new Map(); this.life = new AbortController(); this.mensen = new Map(); this.dingen = []; this.time = 0; this.frame = 0; this.stilte = false; this.level = LEVEL[prefs.quality] || LEVEL.hoog; this.verkeer = new Verkeer(this); this.lijven = this.verkeer.lijven; this.wek = [];   // lijven: where everybody is, [{ id, x, z, r }]
+    Object.assign(this, { canvas, root, prefs, audio, C: carriere, list, delen, haar, huid }); this.F = new Map(); this.life = new AbortController(); this.mensen = new Map(); this.dingen = []; this.time = 0; this.frame = 0; this.stilte = false; this.level = LEVEL[prefs.quality] || LEVEL.hoog; this.verkeer = new Verkeer(this); this.lijven = this.verkeer.lijven; this.wek = []; this.zien = AANRAAK ? new Zien(this) : null;   // lijven: where everybody is, [{ id, x, z, r }]
   }
   on(n, f) { (this.F.get(n) || this.F.set(n, []).get(n)).push(f); return this; }
   emit(n, d) { for (const f of this.F.get(n) || []) try { f(d); } catch (e) { warn(n, e); } }
   sfx(n, o) { try { this.audio?.play?.(n, o); } catch (e) { warn('sound', e); } }
 
-  async open(onProgress = () => {}) {
+  /** For close(): what is still being loaded has to come home before everything is really gone. */
+  open(f) { return (this.laadt = this.openen(f)); }
+  async openen(onProgress = () => {}) {
     const { canvas, prefs } = this, signal = this.life.signal, T0 = performance.now(), marks = this.marks = {}, mark = n => { marks[n] = Math.round(performance.now() - T0); }, parts = {}, step = (n, w) => p => { parts[n] = [clamp(p || 0), w]; onProgress(Math.min(0.98, Object.values(parts).reduce((a, [v, k]) => a + v * k, 0.02))); };
     remember(); patchShadows(); patchOutput(); this.assets = ASSETS;
     const renderer = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }), scene = this.scene = new THREE.Scene(), camera = this.camera = new THREE.PerspectiveCamera(58, 1.6, 0.05, 45); scene.name = 'zaak';
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.closed) return; this.lost = true; this.emit('weg'); }, { signal });
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
-    { const sm = renderer.shadowMap, draw = sm.render.bind(sm); sm.render = (l, s, c) => { const m = c.layers.mask; c.layers.mask = 1; draw(l, s, c); c.layers.mask = m; }; }
+    { const sm = renderer.shadowMap, draw = sm.render.bind(sm); sm.render = (l, s, c) => { const m = c.layers.mask; c.layers.mask = AANRAAK ? 1 | UIT : 1; draw(l, s, c); c.layers.mask = m; }; }
 
     // ---- everything that has to come from the disk, side by side
     this.gereedschap = gereedschap(renderer, ASSETS); this.gereedschap.catch(() => {});
@@ -150,12 +156,16 @@ export class Zaak {
     // ---- the picture
     this.mirror = room.mirror ? new Mirror(renderer, scene, room.mirror, { samples: 4, scale: this.level.mirror }) : null; this.pipe = new Pipeline(renderer, { samples: 4, dof: false, bloom: true }); this.timer = new GpuTimer(renderer.getContext());
     this.gov = new Governor(Math.min(this.level.max, devicePixelRatio || 1), (canvas.clientWidth || innerWidth) * (canvas.clientHeight || innerHeight)); this.size = new THREE.Vector2(); this.resize(); addEventListener('resize', () => { this.stale = true; }, { signal });
+    if (this.mirror && AANRAAK) this.mirror.floor = 560;
+    if (this.zien) { scene.onBeforeRender = (r, s, cam) => { if (cam === camera || cam === this.mirror?.camera) this.zien?.voor(cam, cam !== camera); }; scene.onAfterRender = () => this.zien?.na(); }
     this.gloed = new Gloed(scene); this.ring = makeRing(); this.ring.visible = false; scene.add(this.ring); this.page();
-    this.loper = new Loper({ canvas, camera, ruimte: this.ruimte, prefs, signal, klik: (x, y) => this.klik(x, y), toets: e => this.toets(e), bezet: () => this.stilte || !!this.closed, lijven: () => this.lijven }); this.loper.ring = (x, z, l) => { this.ring.position.set(x, 0.004, z); this.ring.k = 0; this.ring.visible = true; }; if (AANRAAK) this.stick = new Stick({ root: this.el, loper: this.loper, doe: () => this.toets({ code: 'KeyE' }), pauze: () => this.toets({ code: 'Escape' }) }); this.plaats('begin');
+    this.loper = new Loper({ canvas, camera, ruimte: this.ruimte, prefs, signal, klik: (x, y) => this.klik(x, y), toets: e => this.toets(e), bezet: () => this.stilte || !!this.closed, lijven: () => this.lijven }); this.loper.ring = (x, z, l) => { this.ring.position.set(x, 0.004, z); this.ring.k = 0; this.ring.visible = true; }; if (AANRAAK) this.stick = new Stick({ root: this.el, loper: this.loper, mik: () => { this.gemikt = this.ding; }, doe: () => { const d = this.gemikt; this.gemikt = null; if (d && !this.klusjes.bezig && !this.stilte && this.dingen.includes(d) && d.naam()) d.doe(); else this.toets({ code: 'KeyE' }); }, pauze: () => this.toets({ code: 'Escape' }) }); this.plaats('begin');
     this.klusjes = new Klusjes(this); this.things(); this.spullen();
-    try { await this.klusjes.klaarzetten(); await this.present(); } catch (e) { warn('people and chores', e); } if (signal.aborted) return false; mark('people');
+    try { await this.klusjes.klaarzetten(); await this.present(); if (AANRAAK) await this.alvastKlaar(); } catch (e) { warn('people and chores', e); } if (signal.aborted) return false; mark('people');
     scene.updateMatrixWorld(); renderer.setRenderTarget(this.pipe.main); try { await renderer.compileAsync(scene, camera); } catch { /* made at first use */ } renderer.setRenderTarget(null); mark('shaders'); if (signal.aborted) return false;
-    this.teken(1 / 60, true); mark('first picture'); onProgress(1); this.last = performance.now(); const loop = now => { if (this.closed) return; this.raf = requestAnimationFrame(loop); this.tik(now); }; this.raf = requestAnimationFrame(loop); return true;
+    if (this.zien) { // once with everything in it, also what lies behind the door: a shape goes to the card when it is first drawn, and that is better done now than at the first step into the salon
+      const z = this.zien, l = []; this.zien = null; scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; l.push(o); } }); try { this.teken(1 / 60, true); } finally { this.zien = z; for (const o of l) o.frustumCulled = true; } }
+    this.teken(1 / 60, true); this.opzij(); mark('first picture'); onProgress(1); this.last = performance.now(); const loop = now => { if (this.closed) return; this.raf = requestAnimationFrame(loop); this.tik(now); }; this.raf = requestAnimationFrame(loop); return true;
   }
 
   furniture(...roots) {
@@ -191,7 +201,7 @@ export class Zaak {
   zoek() {
     const L = this.loper, p = V(L.p.x, 0, L.p.z), eye = this.camera.position, mouse = this.wijst(), ray = mouse ? L.straal() : null, fwd = this._f ??= V(), hit = this._h ??= V(), c = this._c ??= V(); this.camera.getWorldDirection(fwd); let best = null, score = 1e9;
     const wall = ray ? this.ruimte.raak(ray)?.t ?? 1e9 : 0; for (const d of this.dingen) {
-      if (d.uit) continue; const naam = d.naam(); if (!naam) continue; const b = d.box, reach = Math.hypot(clamp(p.x, b.min.x, b.max.x) - p.x, clamp(p.z, b.min.z, b.max.z) - p.z); if (reach > (d.bereik || 2)) continue;
+      if (d.uit) continue; const naam = d.naam(); if (!naam) continue; const b = d.box; if (this.zien?.dicht && d.id !== 'deur' && (b.min.x + b.max.x > -4.84) !== (p.x > -2.42)) continue; const   /* not through the wall */ reach = Math.hypot(clamp(p.x, b.min.x, b.max.x) - p.x, clamp(p.z, b.min.z, b.max.z) - p.z); if (reach > (d.bereik || 2)) continue;
       let s = 1e9; if (ray?.intersectBox(b, hit)) { const t = hit.distanceTo(eye); if (t < wall + 0.6) s = t * 0.1; } if (s > 1e8) { let a = 9; for (let t = 0.4; t < 2.9; t += 0.35) a = Math.min(a, b.clampPoint(c.copy(eye).addScaledVector(fwd, t), c).sub(eye).normalize().angleTo(fwd)); /* the part of it nearest to the line of sight */ if (a < (d === this.ding ? 0.50 : 0.34)) s = 2 + a + reach * 0.15; } if (d === this.ding) s -= 0.12; if (/^(stoel|bed|klant)$/.test(d.id)) s -= 0.3; if (s < score) { score = s; best = d; best.tekst = naam; }
     } return best;
   }
@@ -216,7 +226,15 @@ export class Zaak {
   bezet(n, not = null) { const P = this.plek(n); return [...this.mensen.values()].find(m => m !== not && (m.op === n || m.naar === n || m.van === n && P && (m.m.zittend || Math.hypot(this.waar(m).x - this.voor(P).x, this.waar(m).z - this.voor(P).z) < 0.7))) || null; }
   /** So many seconds of the salon: they go by with stap(), not with the clock on the wall. */
   even(s) { return new Promise(r => this.wek.push({ t: this.time + s, r })); }
+  /** On a phone the first of the day is made ready behind the loading screen, up to her picture on the card: made while you walk, she held everything up for half a second and more. */
+  async alvastKlaar() {
+    const n = this.C?.volgende?.(); if (this.mensen.size || !n || n.status && n.status !== 'verwacht') return; const M = await this.mens(n, 'binnen'); if (!M) return; M.m.object.position.set(1, 0, 1.2); const U = M.m._?.uit;
+    for (let i = 0; i < 500 && U && !U.gaar && !this.closed; i++) { M.m.update(1 / 60); await rest(0.004); } this.alvast = M;
+  }
+  /** After the first pictures: out of sight until she comes in. */
+  opzij() { const M = this.alvast; if (!M) return; M.m.object.visible = false; if (M.blob) M.blob.visible = false; this.mensen.delete(M.id); this.dingen = this.dingen.filter(d => d !== M.ding); }
   async mens(k, status = k.status) {
+    const A = this.alvast; if (A) { this.alvast = null; if (A.id === k.id) { A.k = k; A.status = status; A.m.object.visible = true; if (A.blob) A.blob.visible = true; this.mensen.set(k.id, A); this.dingen.push(A.ding); return A; } this.scene?.remove(A.m.object); if (A.blob) this.scene?.remove(A.blob); A.m.dispose?.(); }
     const who = this.list.find(c => c.id === k.id); if (!who) return null; let m; try { m = this.mensM ? await this.mensM.loadMens({ who, renderer: this.renderer, assets: ASSETS, hair: await this.haar?.(who.id) || undefined, ...await this.huid?.(who.id) }) : zonder(); } catch (e) { warn('no body for ' + k.id, e); m = zonder(); } if (this.closed) { m.dispose?.(); return null; }
     const M = { id: k.id, k, who, m, status, kind: (k.kinds || ['haar'])[0], aan: false, box: new THREE.Box3(), zon: { value: 1 } }; m.object.traverse(o => { if (o.isMesh) for (const x of [].concat(o.material)) sunFor(x, M.zon); }); this.scene.add(m.object); if (!m.schaduw) { M.blob = makeBlob(); this.scene.add(M.blob); } this.mensen.set(k.id, M);
     M.ding = { id: 'klant', z: this, get box() { return m.box || M.box.setFromCenterAndSize(m.object.position.clone().setY(0.85), V(0.55, 1.7, 0.55)); }, doel: m.object, naam: () => (M.druk ? null : M.status === 'wacht' ? (M.gegroet ? W.klant.mee : W.klant.hallo(who.name)) : M.status === 'klaar' && !/^(kassa|rij)/.test(M.op) ? W.klant.kassa : null), doe: () => this.spreek(M) }; this.dingen.push(M.ding); return M;
@@ -307,10 +325,10 @@ export class Zaak {
     if (!document.querySelector('link[data-zaak]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./zaak.css', import.meta.url).href; l.dataset.zaak = ''; document.head.append(l); }
     const e = this.el = document.createElement('div'); e.className = 'zaak'; this.labelEl = document.createElement('div'); this.labelEl.className = 'zaak-label'; this.zinEl = document.createElement('div'); this.zinEl.className = 'zaak-zin'; this.zinEl.setAttribute('role', 'status'); this.stopEl = document.createElement('button'); this.stopEl.className = 'zaak-stop'; this.stopEl.textContent = W.terug; this.stopEl.hidden = true; this.stopEl.onclick = () => this.klusjes.stop(); this.stip = document.createElement('i'); this.stip.className = 'zaak-stip'; e.append(this.stip, this.labelEl, this.zinEl, this.stopEl); (this.root || document.body).append(e);
   }
-  zin(text, seconds = 4, name = '') { const e = this.zinEl; clearTimeout(this.zinT); if (!text) { e.classList.remove('aan'); return; } e.textContent = ''; if (name) { const b = document.createElement('b'); b.textContent = name; e.append(b); } e.append(text); e.classList.add('aan'); if (seconds) this.zinT = setTimeout(() => e.classList.remove('aan'), seconds * 1000); }
+  zin(text, seconds = 4, name = '') { const e = this.zinEl; clearTimeout(this.zinT); if (!e) return; if (!text) { e.classList.remove('aan'); return; } e.textContent = ''; if (name) { const b = document.createElement('b'); b.textContent = name; e.append(b); } e.append(text); e.classList.add('aan'); if (seconds) this.zinT = setTimeout(() => e.classList.remove('aan'), seconds * 1000); }
   label(d) {
     const e = this.labelEl; if (!d) { e.classList.remove('aan'); return; } if (e.textContent !== d.tekst) e.textContent = d.tekst; const b = d.box, v = this._l ??= V(); b.getCenter(v); v.y = b.max.y + 0.16; if (d.punt) v.copy(d.punt); v.project(this.camera); if (v.z > 1) { e.classList.remove('aan'); return; }
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight, W2 = (this._w = e.offsetWidth || 120) / 2, rand = AANRAAK ? 72 : 14, x = clamp((v.x + 1) / 2 * w, W2 + rand, w - W2 - rand), y = clamp((1 - v.y) / 2 * h, AANRAAK ? 34 : 60, h - (AANRAAK ? 120 : 150)); this.lx = e.classList.contains('aan') ? damp(this.lx, x, 0.05, 1 / 60) : x; this.ly = e.classList.contains('aan') ? damp(this.ly, y, 0.05, 1 / 60) : y; e.style.transform = `translate(${(this.lx - W2).toFixed(1)}px,${(this.ly - 20).toFixed(1)}px)`; e.classList.add('aan');
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight, W2 = (this._w = e.offsetWidth || 120) / 2, rand = AANRAAK ? 72 : 14, x = clamp((v.x + 1) / 2 * w, W2 + rand, w - W2 - rand), q = AANRAAK && document.querySelector('.cr-hud')?.getBoundingClientRect(), y = clamp((1 - v.y) / 2 * h, !AANRAAK ? 60 : Math.max(x - W2 < 126 ? 86 : 34, q && x + W2 > q.left - 8 ? q.bottom + 28 : 0), h - (AANRAAK ? 120 : 150)); this.lx = e.classList.contains('aan') ? damp(this.lx, x, 0.05, 1 / 60) : x; this.ly = e.classList.contains('aan') ? damp(this.ly, y, 0.05, 1 / 60) : y; e.style.transform = `translate(${(this.lx - W2).toFixed(1)}px,${(this.ly - 20).toFixed(1)}px)`; e.classList.add('aan');
   }
 
   // ---- every picture ----------------------------------------------------------------------------------------------
@@ -329,7 +347,10 @@ export class Zaak {
   /** The people for one step: who goes where, the doors that wait for them, and their bodies. */
   volk(dt) {
     if (this.wek.length) { const l = this.wek.filter(w => w.t <= this.time); if (l.length) { this.wek = this.wek.filter(w => w.t > this.time); for (const w of l) w.r(); } }
-    this.verkeer.stap(dt); let move = false; for (const M of this.mensen.values()) { M.m.update(dt); const p = this.waar(M); this.stappen(M, p, 0.5, 0.58); M.zon.value = 0.14 + 0.86 * clamp((p.x + 2.75) / 0.9); this.langs(M, dt); const y = M.m.object.position.y = stoepY(p.x, p.z); if (M.blob) M.blob.position.set(p.x, y + 0.0045, p.z); if (M.m.bezig) move = true; } this.verkeer.tel(dt);
+    this.verkeer.stap(dt); let move = false; for (const M of this.mensen.values()) {
+      // who is behind a wall or behind your back only has to be in the right place in time: her joints and her hair are worked out some fifteen times a second
+      if (this.zien && M.m._ && !this.zien.mens(M)) { if ((M.spaar = (M.spaar || 0) + dt) >= 0.06) { M.m.update(M.spaar); M.spaar = 0; } } else { M.m.update(dt + (M.spaar || 0)); M.spaar = 0; }
+      const p = this.waar(M); this.stappen(M, p, 0.5, 0.58); M.zon.value = 0.14 + 0.86 * clamp((p.x + 2.75) / 0.9); this.langs(M, dt); const y = M.m.object.position.y = stoepY(p.x, p.z); if (M.blob) M.blob.position.set(p.x, y + 0.0045, p.z); if (M.m.bezig && (!AANRAAK || p.x > -3)) move = true; } this.verkeer.tel(dt);
     if (!this.deurWil && this.deurK > 0 && this.verkeer.doorgang()) this.deurWil = 1; return move;   // a door does not close on somebody
   }
   /** The sound of feet: one step for every length walked. who: anything that keeps its own count. */
@@ -348,24 +369,36 @@ export class Zaak {
       for (const o of this.ruimte.dingen) if (o.deur === 'groen') o.uit = this.deurK < 0.4; if (this.dicht) this.dicht.uit = this.deurK > 0.7; const B = this.blad, d = this.deur; if (B && d.as) { B.uit = this.deurK < 0.02; const a = d.side * d.hoek; B.draai = a / D; B.x = d.as.x + Math.sin(a) * d.side * d.breed / 2; B.z = d.as.z + Math.cos(a) * d.side * d.breed / 2; }
     }
     if (this.straatDeur() && this.straatK !== (this.straatWil || 0)) { this.straatK = damp(this.straatK || 0, this.straatWil || 0, 0.35, dt); if (Math.abs(this.straatK - (this.straatWil || 0)) < 0.004) this.straatK = this.straatWil || 0; this.hal?.deuren?.straat?.open?.(this.straatK); for (const o of this.ruimte.dingen) if (o.deur === 'straat') o.uit = this.straatK < 0.3; }
-    this.stappen(this, this.loper.p, 0.32, 0.72); const move = this.volk(dt); if (move) this.relight = 2; else if (this.mensen.size && this.frame % 6 === 0) this.relight = Math.max(this.relight, 1);
+    this.stappen(this, this.loper.p, 0.32, 0.72); const move = this.volk(dt); if (move) this.relight = 2; else if (this.mensen.size && this.frame % (AANRAAK ? 30 : 6) === 0) this.relight = Math.max(this.relight, 1);
     const R = this.ring; if (R.visible) { const on = !!L.route; R.k = damp(R.k, on ? 1 : 0, on ? 0.08 : 0.16, dt); R.material.uniforms.uK.value = R.k; R.material.uniforms.uT.value = this.time; if (!on && R.k < 0.02) R.visible = false; }
     if (!this.stilte) { this.ding = this.klusjes.bezig ? null : this.zoek(); this.gloed.to(this.ding?.id === 'klant' ? null : this.ding?.doel || null); this.label(this.ding); this.stick?.toon(this.ding, !this.klusjes.S, !!this.klusjes.bezig); if (!L.ptr.mode && !this.klusjes.bezig) this.canvas.style.cursor = L.muis.vast ? 'none' : this.ding && L.ptr.over ? 'pointer' : ''; } else this.label(null);
     this.gloed.update(dt, this.time); if (this.frame % 4 === 0) this.audio?.setListener?.(this.camera);
   }
   teken(dt, all = false) {
     const { renderer, scene, camera, mirror, pipe, timer, size, gov, lights } = this, t0 = performance.now(), seen = this.seen ??= { cam: new THREE.Matrix4(), proj: new THREE.Matrix4() }; this.frame++; renderer.info.reset(); timer.poll(); scene.matrixWorldAutoUpdate = true; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; this.sun();
-    if (this.frame % 3 === 0) timer.begin('total'); const light = all || this.frame < 5 || this.relight > 0 && this.frame % (gov.now.lightEvery > 2 ? 3 : 2) === 0; if (light) { lights.key.shadow.needsUpdate = lights.rim.shadow.needsUpdate = true; this.relight = Math.max(0, this.relight - 1); } renderer.shadowMap.needsUpdate = light;
-    if (mirror) { const still = !all && this.frame > 4 && mirror.visible && seen.cam.equals(camera.matrixWorld) && seen.proj.equals(camera.projectionMatrix); seen.cam.copy(camera.matrixWorld); seen.proj.copy(camera.projectionMatrix); if (!still || this.klusjes.bezig || this.frame % 2 || this.frame < 8) mirror.render(camera, size.x, size.y, Math.min(mirror.scale * gov.now.mirrorScale, 1.1)); }
+    if (this.frame % 3 === 0) timer.begin('total'); const light = all || this.frame < 5 || this.relight > 0 && this.frame % (gov.now.lightEvery > 2 ? 3 : 2) === 0; if (this.zien && !all && this.frame >= 5) this.lampen(); else { if (light) { lights.key.shadow.needsUpdate = lights.rim.shadow.needsUpdate = true; this.relight = Math.max(0, this.relight - 1); } renderer.shadowMap.needsUpdate = light; }
+    if (mirror && this.zien && !this.zien.spiegel(camera)) { mirror.visible = false; if (mirror.rt && ++mirror.unseen > 900) { mirror.rt.dispose(); mirror.rt = null; mirror.material.uniforms.tR.value = null; } }
+    else if (mirror) { const still = !all && this.frame > 4 && mirror.visible && seen.cam.equals(camera.matrixWorld) && seen.proj.equals(camera.projectionMatrix); seen.cam.copy(camera.matrixWorld); seen.proj.copy(camera.projectionMatrix); if (!still || this.klusjes.bezig || this.frame % 2 || this.frame < 8) mirror.render(camera, size.x, size.y, Math.min(mirror.scale * gov.now.mirrorScale, 1.1)); }
     renderer.setRenderTarget(pipe.main); renderer.setClearColor(0x1a1512, 1); renderer.autoClear = true; renderer.render(scene, camera); discard(renderer, pipe.main); pipe.finish(camera, null, this.time, false); timer.end('total'); renderer.setRenderTarget(null); this.cpu = damp(this.cpu || 0, performance.now() - t0, 0.3, dt || 1 / 60);
+  }
+  /** On a phone the two lamps take turns with their shadows, and only while the salon can be seen: the hall has no sun of its own. */
+  lampen() {
+    const { renderer, lights, zien } = this, f = this.frame & 3; zien.stel(this.camera, false); const nu = this.relight > 0 && !(f & 1) && !(zien.hier === 2 && zien.dicht); if (nu) { (f ? lights.rim : lights.key).shadow.needsUpdate = true; this.relight = Math.max(0, this.relight - 0.5); } renderer.shadowMap.needsUpdate = nu;
   }
   stats() { return { fps: Math.round(this.fps || 0), cpu: +(this.cpu || 0).toFixed(1), gpu: this.timer?.summary().total, pr: this.pr, step: this.gov?.now.name, size: [this.size.x, this.size.y], calls: this.renderer?.info.render.calls, tri: this.renderer?.info.render.triangles, mem: this.renderer && { ...this.renderer.info.memory }, marks: this.marks }; }
 
-  /** Everything away again. Gives a fresh canvas, for a canvas that has lost its picture cannot be used again. */
+  /**
+   * Everything away again. Gives a fresh canvas, for a canvas that has lost its picture cannot be used again.
+   * `weggeruimd` is then a promise: true when what was still loading has stopped, the card has let go of its context and the browser has had a moment to clear up. The next thing that is big begins after that.
+   */
   close() {
     if (this.closed) return this.vers; this.closed = true; cancelAnimationFrame(this.raf); this.life.abort(); clearTimeout(this.zinT); const old = this.canvas, fresh = old.cloneNode(false); for (const a of ['style', 'width', 'height']) fresh.removeAttribute(a);
-    for (const f of [() => this.klusjes?.dispose(), () => { for (const M of [...this.mensen.values()]) { clearTimeout(M.zegt); M.m.dispose?.(); } }, () => this.hal?.dispose?.(), () => this.pipe?.dispose(), letGo, () => this.renderer?.dispose(), () => this.renderer?.forceContextLoss?.(), () => this.scene?.clear()]) try { f(); } catch (e) { warn('close', e); }
-    this.stick?.dispose(); this.stick = null; this.el?.remove(); old.width = old.height = 1; old.replaceWith(fresh); this.vers = fresh; for (const k of ['renderer', 'scene', 'camera', 'room', 'hal', 'mirror', 'pipe', 'lights', 'loper', 'klusjes', 'gloed', 'bedGroup', 'deur', 'ring', 'shade', 'canvas', 'seen', 'timer', 'sun']) this[k] = null; this.mensen.clear(); this.dingen = []; return fresh;
+    for (const f of [() => this.klusjes?.dispose(), () => { for (const M of new Set([...this.mensen.values(), this.alvast].filter(Boolean))) { clearTimeout(M.zegt); M.m.dispose?.(); } }, () => this.hal?.dispose?.(), () => this.pipe?.dispose(), letGo, () => this.renderer?.dispose(), () => this.renderer?.forceContextLoss?.(), () => this.scene?.clear()]) try { f(); } catch (e) { warn('close', e); }
+    const kwijt = new Promise(ok => { if (!old.getContext || !this.renderer) return ok(); old.addEventListener('webglcontextlost', () => ok(), { once: true }); setTimeout(ok, 400); }), laadt = this.laadt, tik = () => new Promise(ok => { let k = 0; const f = () => (k++ ? ok() : setTimeout(ok, 30)); requestAnimationFrame(f); setTimeout(f, 200); });
+    this.weggeruimd = (async () => { await Promise.race([Promise.allSettled([laadt, kwijt]), rest(2.5)]); for (let i = 0; i < 4; i++) await tik(); return true; })();
+    this.stick?.dispose(); this.stick = null; this.el?.remove(); old.width = old.height = 1; old.replaceWith(fresh); this.vers = fresh; for (const k of ['renderer', 'scene', 'camera', 'room', 'hal', 'mirror', 'pipe', 'lights', 'loper', 'klusjes', 'gloed', 'bedGroup', 'deur', 'ring', 'shade', 'canvas', 'seen', 'timer', 'sun']) this[k] = null; for (const M of this.mensen.values()) { M.weg = true; M.m = M.ding = M.blob = null; } this.mensen.clear(); this.dingen = [];
+    // the walkers hold on to all of it by a few threads of their own: what they share, the reader beside the game, who was under way
+    if (AANRAAK) { try { vergeet(); sluit(); this.verkeer.taken.clear(); this.verkeer.kaart = null; } catch (e) { warn('close', e); } this.wek = []; for (const k of ['zien', 'gereedschap', 'halM', 'mensM', 'P', 'ruimte', 'blad', 'dicht', 'lampjes', 'laadt', 'alvast', 'ding', 'gemikt', 'gov', 'size', 'haar', 'huid', '_f', '_h', '_c', '_l', 'el', 'labelEl', 'zinEl', 'lijven']) this[k] = null; this.verkeer.lijven = []; this.F.clear(); } return fresh;
   }
 }
 export { OOG };

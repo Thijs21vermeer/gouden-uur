@@ -21,6 +21,8 @@ const defaults = tools => Object.fromEntries(Object.entries(tools || {}).map(([i
 /** Her own towel lies beside her other files, assets/clients/<id>/wrap.glb. A borrowed body has none. */
 export const wrapOf = who => (who.borrowed ? null : who.urls?.wrap || new URL(`../../assets/clients/${who.id}/wrap.glb`, import.meta.url).href);
 
+// What a treatment does here it does by itself, while the player works or right after: the camera then stays where it is. Only what the player chose with a click turns the view (view, below).
+const VANZELF = new Set(['down', 'move', 'up', 'update', 'hover']);
 const FIJN = new Set(['wenkbrauwen', 'wimpers']), LIGT = new Set(['wenkbrauwen', 'wimpers', 'huid']);
 // On a phone: which tools do work that disappears under a finger, and how much nearer the camera stands at the start of a step than on a large screen
 const GROF = new Set(['watje', 'strip', 'kant', 'verdoof', 'masker', 'balsem', 'gelpad', 'plaat', 'spiegel', 'open', 'warm', 'lamp']), LOEP = { wenkbrauwen: () => true, wimpers: () => true, nagels: () => true, huid: h => h.step?.id === 'plekjes' || h.tool === 'lippincet' }, NABIJ = { wenkbrauwen: 0.72, wimpers: 0.78, nagels: 0.86, huid: 0.87 };
@@ -34,7 +36,7 @@ export class Host {
   }
   warn(k, e) { if (this.warned.has(k)) return; this.warned.add(k); console.warn('[salon]', k, e); }
   /** A mistake in a treatment never stops the game: it is said once in the console, and the rest goes on. */
-  ask(name, ...a) { const T = this.T; if (!T?.[name]) return undefined; try { return T[name](...a); } catch (e) { this.warn(`${this.mod?.id}.${name}`, e); return undefined; } }
+  ask(name, ...a) { const T = this.T; if (!T?.[name]) return undefined; const was = this.vanzelf; this.vanzelf = was || VANZELF.has(name); try { return T[name](...a); } catch (e) { this.warn(`${this.mod?.id}.${name}`, e); return undefined; } finally { this.vanzelf = was; } }
 
   // ---- sound, and the tick that belongs to it (src/audio/feel.js says which) ----
   // Within one picture a stroke is cut into steps (run); what can be heard and felt of it comes once.
@@ -76,7 +78,8 @@ export class Host {
       THREE, look, client: look.client, who: this.who, prefs: this.prefs, feel, state: state?.data ?? null, rand: dice(`${this.who.id}/${mod.id}/${seed}`), signal, asked: n => this.guide?.asked(n) || [], progress: v => this.onProgress?.(clamp(v)), warn: (k, e) => this.warn(`${mod.id}: ${k}`, e),
       audio: { play: (n, o = {}) => this.sfx(n, o.intensity, o.position, o.rate), loop: (n, on, o = {}) => this.loop(n, on, o.position, o.intensity) }, ui: this.ui.forTreatment(), touch: look.touch, stage: this.stage, onHead: this.onHead,
       // Camera: a name, { at, az, el, dist, fov }, or null for the place of this step. `at`: a mark ('nose'), a hit, or a point in head rest space.
-      view: (v, sec) => this.view(v, sec), anchor: hit => this.anchor(hit), toScreen: p => this.toScreen(p),
+      // From down, move, up, hover and update it does nothing, unless `koos` says that the player chose this place just now: with a tap, or with a click a moment ago.
+      view: (v, sec, koos) => this.view(v, sec, false, koos), anchor: hit => this.anchor(hit), toScreen: p => this.toScreen(p),
       // Put a tool in the player's hand, or null. Change a setting. An undo point by hand (the host makes one at every press by itself). Another step.
       tool: id => this.setTool(id, true), set: (id, k, v) => this.setting(k, v, id), snap: () => this.snap(), save: () => this.saveSoon(), step: id => this.enter(id),
       // Models: every root node of the file becomes a tool with its name, working direction -Z, origin at the working point (as in tools.glb). Gives find(name).
@@ -117,16 +120,6 @@ export class Host {
   refused(st = this.step) { return !!this.guide?.no(st); }
   /** The step after this one, past what she would rather skip; -1: there is none. */
   get ahead() { return this.steps.findIndex((s, i) => i > this.stepI && !this.refused(s)); }
-  /**
-   * The text asks for another tool and the work of the one in hand is done: then that other one is taken, a moment later. Never in the middle of a stroke or a hold, never within two seconds
-   * after the player chose a tool, and only once: who takes a finished tool again, or another one than the text asks, keeps it.
-   */
-  follow(l) {
-    if (this.T.zelf) { this.turnAt = 0; return; }   // this treatment leaves every choice to the player
-    const k = l.find(x => this.goal(x) < 0.999), F = this.asks; if (!this.tool || !k) { this.turnAt = 0; return; } if (k.tool === this.tool) { this.asks = { tool: k.tool, id: k.id }; this.turnAt = 0; return; }
-    if (F?.tool !== this.tool || !k.tool || !this.T.tools?.[k.tool] || (F.id !== k.id && l.some(x => x.id === F.id && x.tool === F.tool && this.goal(x) < 0.999))) { this.turnAt = 0; return; }
-    if (this.stroke || this.ptr.mode || this.feel?.active || this.t - (this.choseAt ?? -9) < 2) { this.turnAt = this.t + 0.45; return; } if (!this.turnAt) this.turnAt = this.t + 0.45; if (this.t >= this.turnAt) this.setTool(k.tool, true);
-  }
   goal(k) { try { return clamp(+k.goal() || 0); } catch (e) { this.warn(`${this.mod.id}: goal ${k.id}`, e); return 0; } }
   get task() { return this.tasks().find(k => this.goal(k) < 0.999) || null; }
   get last() { return this.ahead < 0; }
@@ -140,13 +133,12 @@ export class Host {
   get left() { return this.steps.filter(s => !this.refused(s) && this.tasks(s).length && !this.finished(s)).map(s => s.name); }
   next() { if (!this.T) return; if (!this.last) this.enter(this.ahead); else this.finish(); }
   finish() { if (!this.T) return []; this.endStroke(true); this.setTool(null, true); this.save(); const s = this.ask('summary') || []; if (this.onDone) this.onDone(this.mod.id, s); else this.ui.nudge(t('ready')); return s; }
-  view(v, sec = 0.9, own = false) { if (this.prefs.calm) sec = Math.min(sec, 0.35); if (own) this.home = v; this.look.view(v == null ? this.home : v, sec); if (TELEFOON) { const cc = this.look.closecam, g = cc?.on && (cc.move?.to || cc.g); if (g?.dist < (this.mod?.id === 'huid' ? 0.66 : 0.6)) { g.dist = Math.max(0.08, g.dist * (this.mod?.id === 'wimpers' && typeof v === 'object' && v ? 1 : NABIJ[this.mod?.id] ?? 1)); if (!cc.move) cc.s.dist = g.dist; } } }
+  view(v, sec = 0.9, own = false, koos = false) { if ((this.vanzelf && !koos) || this.stroke) return; if (this.prefs.calm) sec = Math.min(sec, 0.35); if (own) this.home = v; this.look.view(v == null ? this.home : v, sec); if (TELEFOON) { const cc = this.look.closecam, g = cc?.on && (cc.move?.to || cc.g); if (g?.dist < (this.mod?.id === 'huid' ? 0.66 : 0.6)) { g.dist = Math.max(0.08, g.dist * (this.mod?.id === 'wimpers' && typeof v === 'object' && v ? 1 : NABIJ[this.mod?.id] ?? 1)); if (!cc.move) cc.s.dist = g.dist; } } }
   // Is it done? Asked ten times a second.
   goals(quiet) {
-    const st = this.step; if (!st) return; const now = this.tasks(); if (!quiet) this.follow(now); for (const k of now) { const key = st.id + '.' + k.id, ok = this.goal(k) >= 0.999; if (ok && !this.done.has(key)) { this.done.add(key); if (!quiet) { this.sfx('ui_done', 0.4); this.ui.taskDone(k); } } else if (!ok) this.done.delete(key); }
+    const st = this.step; if (!st) return; const now = this.tasks(); for (const k of now) { const key = st.id + '.' + k.id, ok = this.goal(k) >= 0.999; if (ok && !this.done.has(key)) { this.done.add(key); if (!quiet) { this.sfx('ui_done', 0.4); this.ui.taskDone(k); } } else if (!ok) this.done.delete(key); }
     const all = this.finished(); if (all && !this.lit && !quiet && !this.stroke) {
       this.lit = true; if (st.shine !== false) this.feel.shine(this.lastHit?.point || this.look.placeOf('face')(), st.shine || Math.max(0.02, (this.look.closecam?.g.dist || 0.5) * 0.16)); this.saveSoon();
-      if (st.auto) this.later(1.1, () => { if (this.step === st && this.finished() && !this.stroke) this.next(); });
     } else if (!all) this.lit = false; this.ui.showTask();
   }
   later(sec, f) { const T = this.T; (this.timers ||= []).push({ at: this.t + sec, f: () => { if (this.T === T) f(); } }); }
@@ -155,7 +147,7 @@ export class Host {
   get def() { return this.T?.tools?.[this.tool] || null; }
   setTool(id, quiet) {
     if (id && id === this.tool) return;   // clicking what is already in the hand keeps it there: the game may have picked it a moment before. Escape puts it down
-     if (id && !this.T?.tools?.[id]) { this.warn('unknown tool ' + id, ''); id = null; } this.endStroke(true); const was = this.tool; this.tool = id || null; this.asks = null; if (!quiet) this.choseAt = this.t; const d = this.def;
+     if (id && !this.T?.tools?.[id]) { this.warn('unknown tool ' + id, ''); id = null; } this.endStroke(true); const was = this.tool; this.tool = id || null; if (!quiet) this.choseAt = this.t; const d = this.def;
     try { if (d?.model && (this.ptr.over || d.pose === 'none')) { this.look.tools.show(d.model); this.inHand = true; } else { this.look.tools.hide(); this.inHand = false; } } catch (e) { this.warn('tools.show', e); } if (was !== this.tool && this.T) { this.ask('pick', this.tool, was); this.ui.setTool(); } if (id && !quiet) this.sfx('ui_tap', 0.5);
   }
   setting(k, v, id = this.tool) {
@@ -191,9 +183,12 @@ export class Host {
   /** Pinching: what is between the two fingers stays there while it comes nearer. Going back, the picture returns to the middle of this step. */
   knijp(d, x, y) {
     const cc = this.look.closecam; if (!cc?.on || x == null) return this.look.zoom(d); cc.take(); const g = cc.g, was = g.dist, K = this.knijpt ||= { p: this.look.touch.pick(this.ray(x, y).clone())?.point?.clone() || null }; this.look.zoom(d); const f = cc.g.dist / was; if (f === 1) return;
-    if (!g.basis) { const l = g.live, at = g.at.clone(); g.basis = l || (() => at); g.weg = V(); g.live = () => g.basis().clone().add(g.weg); } if (f < 1 && K.p) g.weg.add(K.p.clone().sub(g.at).multiplyScalar(1 - f)); else if (f > 1) g.weg.multiplyScalar(1 / f ** 2); g.weg.clampLength(0, 0.11); g.at.copy(g.basis()).add(g.weg);
+    const o = g.weg ||= V(), van = o.clone(); if (f < 1 && K.p) o.add(K.p.clone().sub(g.at).multiplyScalar(1 - f)); else if (f > 1) o.multiplyScalar(1 / f ** 2); o.clampLength(0, 0.11); g.at.add(o).sub(van);
   }
-  /** What the finger hides, beside the finger: only while it does fine work. It comes up out of the finger and goes aside where there is no room above. */
+  /**
+   * What the finger hides, beside the finger: only while it does fine work. It comes up out of the finger and goes aside where there is no room above. Fine work is many short strokes: so after each of them it
+   * waits where it is for the next one, instead of going out and in all the time, and it glides to where the finger comes down again.
+   */
   loep(dt) {
     const L = this.L ||= { k: 0, kant: -1, wacht: 0, x: 0, y: 0, r: 0, sx: 0, sy: 0, zoom: 1.6 }, d = this.def, on = this.ptr.mode === 'work' && vinger.soort === 'een' && !!d && d.loep !== false && (d.loep || (!GROF.has(this.tool) && !!LOEP[this.mod?.id]?.(this))); L.wacht = on ? L.wacht + dt : 0; L.na = on ? 0.9 : vinger.soort === 'twee' || this.paused || !d || L.tool !== this.tool ? 0 : Math.max(0, (L.na || 0) - dt); L.tool = this.tool;
     const goal = (on && L.wacht > 0.11) || (L.k > 0.5 && L.na > 0) ? 1 : 0; L.k = goal >= L.k && goal ? Math.min(1, L.k + dt / 0.16) : Math.max(0, L.k - dt / 0.12); const P = this.look._?.pipe; if (!P) return; if (!L.k) { P.loupe = null; return; }
@@ -204,6 +199,12 @@ export class Host {
     if (!this.T || this.opening || e.target.closest?.('input,select,textarea') || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'z' && !this.paused) { e.preventDefault(); this.undo(); return; } if (e.metaKey || e.ctrlKey) return; if (k === 'escape') return this.ui.escape(); if (this.paused) return; if (/^[1-9]$/.test(k)) return this.ui.number(+k); if (k === 'p') return this.ui.pause();
     const o = { arrowleft: [0.14, 0], arrowright: [-0.14, 0], arrowup: [0, 0.1], arrowdown: [0, -0.1] }[k]; if (o) { e.preventDefault(); return this.look.orbit(...o); } if (k === '+' || k === '=') this.look.zoom(-0.14); if (k === '-') this.look.zoom(0.14); if (k === 'enter' && !e.target.closest?.('button')) this.next();
   }
+  /** Nothing of her under the pointer, but close by there is: just past the edge, or with her on both sides, as between two fingers of her hand. Measured with the picture, because she grows with it. */
+  close2her() {
+    const R = AANRAAK ? 36 : Math.max(24, innerHeight * 0.065), her = (r, i) => !!this.look.touch.pick(this.ray(this.ptr.x + Math.cos(i * 0.7854) * r, this.ptr.y + Math.sin(i * 0.7854) * r).clone());
+    for (const r of [R / 2, R]) for (let i = 0; i < 8; i++) if (her(r, i)) return true;
+    for (const r of [R * 1.5, R * 2]) for (let i = 0; i < 4; i++) if (her(r, i) && her(r, i + 4)) return true; return false;
+  }
   ray(x = this.ptr.x, y = this.ptr.y) { const r = this.canvas.getBoundingClientRect(); this.nd.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); this.rc.setFromCamera(this.nd, this.camera); return this.rc.ray; }
   // c = { x, y, ray, hit, pressure, seconds, tool, set }, and while working: dt, start and prev (hits), moved (metres since the last picture), speed, dx, dy (pixels)
   sample(dt, x = this.ptr.x, y = this.ptr.y) {
@@ -212,10 +213,14 @@ export class Host {
   }
   down(e) {
     this.swipe?.stop(); if (this.paused || this.opening || !this.T || this.ptr.mode || this.busyUndo) return; const p = this.ptr; this.catchUp(); if (!this.T) return; this.path.length = 0; p.x = e.clientX; p.y = e.clientY; p.over = true; p.dx = p.dy = 0; this.ui.touched(); try { this.canvas.setPointerCapture(e.pointerId); } catch { /* a test sends its own events */ }
-    if (AANRAAK && e.pointerType === 'touch') this.ask('hover', this.sample(0)); const view = () => { this.stroke = null; p.mode = 'view'; this.canvas.style.cursor = 'grabbing'; }; if (e.button > 0 || e.shiftKey) return view(); const s = this.stroke = { time: 0, start: null, prev: null, x: p.x, y: p.y }, c = this.sample(0); s.start = s.prev = c.start = c.hit;
-    // beside her, or without a tool: the drag turns the view
-    if (!this.T.down || (!c.hit && !this.def?.air) || (!this.tool && !this.step?.bare)) { if (c.hit && !this.tool && this.step?.tools?.length) this.ui.nudge(t('noTool')); return view(); }
-    const was = { ...this.shot(), scene: this.scene() }; p.mode = 'work'; if (this.ask('down', c) === false) { this.feel.release(); return view(); } this.push(was); this.feel.step(0.001); if (FIJN.has(this.mod?.id)) { this.kalm = true; this.look.still?.(0.92, 0.2); }   // work of a tenth of a millimetre: she holds her head still as long as the hand is on her
+    const cc = this.look.closecam; if (this.tool && cc?.on && cc.moving && !(e.button > 0) && !e.shiftKey) { cc.hurry(); this.eerst = e; p.mode = 'wacht'; return; }   // the camera is still on its way to what was clicked: it gets there at once, and only then the tool touches her (frame)
+    this.begin(e);
+  }
+  begin(e) {
+    const p = this.ptr; if (AANRAAK && e.pointerType === 'touch') this.ask('hover', this.sample(0)); const view = () => { this.stroke = null; p.mode = 'view'; this.canvas.style.cursor = 'grabbing'; }, beside = c => { if (!this.tool || (!c.hit && !this.close2her())) return view(); this.stroke = null; p.mode = 'dood'; }; if (e.button > 0 || e.shiftKey) return view(); const s = this.stroke = { time: 0, start: null, prev: null, x: p.x, y: p.y }, c = this.sample(0); s.start = s.prev = c.start = c.hit;
+    // beside her, or without a tool: the drag turns the view. With a tool on her, or just beside her, it never does, also when the tool has nothing to do there: that was meant as a stroke
+    if (!this.T.down || (!c.hit && !this.def?.air) || (!this.tool && !this.step?.bare)) { if (c.hit && !this.tool && this.step?.tools?.length) this.ui.nudge(t('noTool')); return beside(c); }
+    const was = { ...this.shot(), scene: this.scene() }; p.mode = 'work'; this.look.closecam?.halt(); if (this.ask('down', c) === false) { this.feel.release(); return beside(c); } this.push(was); this.feel.step(0.001); if (FIJN.has(this.mod?.id)) { this.kalm = true; this.look.still?.(0.92, 0.2); }   // work of a tenth of a millimetre: she holds her head still as long as the hand is on her
   }
   up(e) { const p = this.ptr, m = p.mode; if (!m) return; if (m === 'work' && !this.paused) { if (e?.type === 'pointerup') { this.along(e); p.x = e.clientX; p.y = e.clientY; } this.catchUp(); } p.mode = null; this.canvas.style.cursor = ''; if (m === 'work') this.endStroke(); }
   endStroke(hard) { this.feel?.release(); if (this.kalm) { this.kalm = false; this.look.still?.(0, 0.7); } if (!this.stroke) return; const c = this.c; c.hard = !!hard; this.stroke = null; this.ptr.mode = null; this.liftedAt = performance.now(); this.ask('up', c); this.saveSoon(); }
@@ -226,10 +231,13 @@ export class Host {
     const dt = clamp(real, 0, 0.25), left = Math.max(0, dt - this.paid), H = this.look.client.headMatrix; this.paid = Math.max(0, this.paid - dt); this.frameAt = performance.now(); this.onHead.matrix.copy(H); this.onHead.matrixWorldNeedsUpdate = true; this.gravity.set(0, -1, 0).transformDirection(this.turn.copy(H).invert()).multiplyScalar(9.8);
     if (!this.T || this.paused) { this.t += left; this.path.length = 0; this.ranAt = this.frameAt; return this.ui.tick(dt); }
     this.steady(); if (AANRAAK) this.loep(dt); const p = this.ptr, T = this.T; if (p.mode === 'view' && (p.dx || p.dy)) { this.look.orbit(p.dx * (AANRAAK ? 0.0068 : 0.005), p.dy * (AANRAAK ? 0.0054 : 0.004)); p.dx = p.dy = 0; }
+    if (p.mode === 'wacht' && !this.look.closecam?.moving) { p.mode = null; this.begin(this.eerst); }
     this.run(left); if (this.T !== T) return this.ui.tick(dt); if (!this.stroke) { const c = this.sample(dt); if (!p.mode && p.over && !this.opening) this.ask('hover', c); }
-    const c = this.c, held = this.feel?.active; this.look.closecam?.lock(held ? () => held.where : null, held); if (TELEFOON) { const P = this.look.closecam?.pin; if (P && !P.recht) { P.recht = true; P.x += scheef().x * 2; P.y += scheef().y * 2; } } this.pose(c);
+    const c = this.c, held = this.feel?.active; this.houvast(held); if (TELEFOON) { const P = this.look.closecam?.pin; if (P && !P.recht) { P.recht = true; P.x += scheef().x * 2; P.y += scheef().y * 2; } } this.pose(c);
     if ((this.gT = (this.gT || 0) + dt) > 0.1) { this.gT = 0; this.goals(); } if (this.dirty && !this.stroke && this.t > this.saveAt) this.save(); this.ui.tick(dt, c);
   }
+  /** What is held stays where it is in the picture. That is a place on her head: when only the skin or a lash gives way under the tool, the picture stays. */
+  houvast(held) { const cc = this.look.closecam, T = this.look.touch; if (held !== this.held0) { this.held0 = held; const w = held && LIGT.has(this.mod?.id) && held.where; this.heldP = w && T.inv ? w.clone().applyMatrix4(T.inv) : null; } cc?.lock(this.heldP ? () => T.world(this.heldP) : null, held); }
   /** With a tool in the hand she lies still, also between two strokes: at this distance a breath is already a centimetre in the picture. Without one she lives again. */
   steady() { if (this.tool || this.stroke) this.heldAt = this.t; const k = LIGT.has(this.mod?.id) && this.t - (this.heldAt ?? -9) < 2 ? 1 : 0; if (k !== this.steadyK) { this.steadyK = k; this.look.steady?.(k, k ? 0.6 : 1.6); } }
   /** Every place the pointer was since the last picture, also the ones the browser put together. */

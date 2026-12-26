@@ -19,9 +19,11 @@ import { kleding } from './kleding.js';
 import { Puistjes } from './puistjes.js';
 import { Lak } from './lak.js';
 import { fijnLint, kanFijn } from './fijn.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HOOFD = V(0, 1.25, .01);
-export const haalGezicht = url => vraag('gezicht', url);
+/** On a phone her face is never more than a few hundred dots high: half the pictures, and one at a time, for unpacked they take 16 MB each. */
+export const haalGezicht = url => (AANRAAK ? vraag('gezicht', url, { groot: 1024, deel: 2, omstebeurt: true }) : vraag('gezicht', url));
 
 
 /** The next picture first: so the load is spread over many of them. A window nobody sees draws none, then a clock will do. */
@@ -83,7 +85,7 @@ export class Uiterlijk {
     for (const e of eyes.eyes) { e.mesh.geometry = h.oogbol; const m = e.mesh.material, f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, S); }; }
     // ---- skin
     const sk = mesh.skin, src = new THREE.MeshStandardMaterial({ map: T.albedo, normalMap: T.normal, roughnessMap: T.orm }); src.thicknessMap = T.thick; sk.material.dispose(); sk.material = src; for (const k of ['eyeBlinkLeft', 'eyeBlinkRight']) D[k] = D.blink;
-    const sys = this.sys = hou(renderer, 'huid', () => new SkinSystem({ renderer, scene: new THREE.Scene(), mesh: sk, headCentre: HOOFD.clone().sub(af), eyes: { mid, gap }, shadowDepth: 7, size: 512, relief: h.relief })); h.relief ??= sys.relief; src.dispose(); sys.U.uBroad.value = Math.log2((g.beeld.albedo?.width || 2048) / 24);
+    const sys = this.sys = hou(renderer, 'huid', () => new SkinSystem({ renderer, scene: new THREE.Scene(), mesh: sk, headCentre: HOOFD.clone().sub(af), eyes: { mid, gap }, shadowDepth: 7, size: AANRAAK ? 384 : 512, relief: h.relief })); h.relief ??= sys.relief; src.dispose(); sys.U.uBroad.value = Math.log2((g.beeld.albedo?.width || 2048) / 24);
     const pu = this.puistjes = new Puistjes(); try { pu.zet({ id: info.id, geometry: sk.geometry, bind: sk.bindMatrix, mid, gap, na: huid }); } catch (e) { console.warn('mens: no spots', e); } const la = this.lak = new Lak(); la.zet(lak);
     const eigen = (m, uv) => { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, L, S, kleur); if (uv) s.uniforms.uSunFor = this.zon; else this.schijn = s;
       s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float _haar; varying float vDicht;\nvoid main() {\n\tvDicht = _haar;'); s.fragmentShader = (uv ? 'uniform float uSunFor;\n' : '') + s.fragmentShader.replace('void main() {', 'varying float vDicht; uniform vec3 uHaar; uniform float uDek;\nvoid main() {').replace('//@ALBEDO', 'skinAlb = mix( skinAlb, uHaar * .55 + skinAlb * .05, uDek * smoothstep( .08, .55, vDicht ) * .94 );\n\t//@ALBEDO'); if (!uv) { pu.patch(s); la.patch(s); }
@@ -140,14 +142,14 @@ export class Uiterlijk {
     if (this.nieuw) {
       this.nieuw = false; const w = gez.matrixWorld; sys.U.uHeadRot.value.setFromMatrix4(this.m4.extractRotation(w)); if (haren) S.uVeilM.value.copy(haren.mesh.matrixWorld).invert();
       const uv = kamertje(r, scene), key = huis(r).lampen.find(([o]) => o.castShadow)?.[0]; if (key) { const d = (this.dir ??= V()).setFromMatrixPosition(key.matrixWorld).sub(this.t ??= V()); d.sub(V().setFromMatrixPosition(key.target.matrixWorld)).normalize(); const p = this.panel; p.centre.set(0, 1.25, .01).applyMatrix4(w).addScaledVector(d, 1.9); p.u.set(0, 1, 0).cross(d).normalize(); p.v.copy(d).cross(p.u).normalize().multiplyScalar(.55); p.u.multiplyScalar(.36); p.strength = 5.5 * (.25 + .75 * this.zon.value); eyes.setLight(d, p); sys.U.uShadowDepth.value = key.shadow.camera.far; }
-      const e = cam.matrixWorld.elements, m = w.elements, far = Math.hypot(m[12] - e[12], m[13] + 1.2 - e[13], m[14] - e[14]), om = far < 1.3 ? 1 : far < 3 ? 2 : 4; if (!this.licht || this.n - this.licht >= om) {
+      const e = cam.matrixWorld.elements, m = w.elements, far = Math.hypot(m[12] - e[12], m[13] + 1.2 - e[13], m[14] - e[14]), om = AANRAAK ? (this.gelaat === false ? 20 : far < 1.3 ? 3 : far < 3 ? 5 : 9) : far < 1.3 ? 1 : far < 3 ? 2 : 4; if (!this.licht || this.n - this.licht >= om) {
         this.licht = this.n; const tw = sys.twin, keep = r.getRenderTarget(), en = r.shadowMap.enabled; uv.add(tw); tw.matrixWorld.copy(mesh.skin.matrixWorld); tw.bindMatrixInverse.copy(tw.matrixWorld).invert(); r.shadowMap.enabled = en; sys.scene = uv; sys.update(cam, null, true); uv.remove(tw); r.setRenderTarget(keep);
       }
     }
     haren?.vooraf(scene, cam);
   }
   dispose() { this.lak?.dispose();
-    this.weg = true; const { renderer: r, sys, eyes, T, mesh } = this; for (const k of ['rtE', 'rtTmp', 'rtN', 'rtW0', 'rtW', 'rtInfo', 'rtMaps', 'rtBent']) sys[k]?.dispose(); for (const e of eyes.eyes) e.U.tIris.value.renderTarget?.dispose(); for (const k in T) T[k].dispose();
+    this.weg = true; const { renderer: r, sys, eyes, T, mesh } = this; for (const k of ['rtE', 'rtTmp', 'rtN', 'rtW0', 'rtW', 'rtInfo', 'rtMaps', 'rtBent']) sys[k]?.dispose(); for (const e of eyes.eyes) e.U.tIris.value.renderTarget?.dispose(); for (const k in T) { if (AANRAAK) T[k].image?.close?.(); T[k].dispose(); }
     const mats = [sys.material, sys.uvMaterial, sys.blur.material, ...eyes.eyes.map(e => e.mesh.material), mesh.clothing.material, this.eerst.material]; this.gez.traverse(o => { if (o.isMesh && !o.name.startsWith('look_eye')) { o.geometry.dispose(); mats.push(o.material); } }); this.gez.removeFromParent(); this.eerst.geometry.dispose(); this.eerst.removeFromParent(); stof(r, 'mens', mats); mesh.skin.material = mesh.clothing.material = LEEG;   // loadMens throws away what still hangs on her
   }
 }
