@@ -11,7 +11,7 @@ export const EIGEN_APP = !!globalThis.webkit?.messageHandlers?.voel;
 
 if (AANRAAK) {
   const H = document.documentElement; H.classList.add('aanraak'); if (TELEFOON) H.classList.add('tel');
-  for (const n of ['basis', 'salon', 'haar', 'zaak']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./${n}.css`, import.meta.url).href; document.head.append(l); }
+  for (const n of ['basis', 'salon', 'haar', 'zaak', 'leeg']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./${n}.css`, import.meta.url).href; document.head.append(l); }
   // A finger does not hover, but the phone keeps the hover colour on what was tapped last, so the wrong button stays lit. Every :hover rule becomes one for while it is pressed.
   const druk = s => { let R; try { R = s?.cssRules; } catch { return; } for (const r of R || []) { if (r.selectorText?.includes(':hover')) r.selectorText = r.selectorText.replaceAll(':hover', ':active'); if (r.cssRules?.length) druk(r); } };
   const blad = e => { if (e.nodeName !== 'STYLE' && !(e.nodeName === 'LINK' && e.rel === 'stylesheet')) return; druk(e.sheet); e.addEventListener('load', () => druk(e.sheet)); };

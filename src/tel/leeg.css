@@ -1,0 +1,60 @@
+/* The empty screen: on a phone her face or her hair has the glass, and the buttons are as small as a thumb allows. Last of the sheets (tel/telefoon.js), so it has the last word over tel/salon.css and tel/haar.css. Classes namen and werkt: tel/leeg.js. */
+html.tel :is(.hostbox,.uiroot){--tile:44px;--kol:54px;--glas:#2a0f18b0;--zij:calc(max(var(--vl),var(--vr)) + 116px)}
+
+/* the step: a ring that fills */
+html.tel :is(.hostbox,.uiroot) .stepbtn,html.tel .uiroot .stepbtn:hover{display:grid;place-content:center;width:46px;min-height:46px;height:46px;margin-left:4px;padding:0;border-radius:50%;background:radial-gradient(closest-side,#3a1c26 calc(100% - 3.500px),#0000 calc(100% - 3px)),conic-gradient(var(--blond) var(--p,0%),#ffffff40 0)}
+html.tel :is(.hostbox,.uiroot) .stepbtn .nr{font:650 16px/1 var(--text);color:var(--cream);letter-spacing:-.02em}html.tel :is(.hostbox,.uiroot) .stepbtn .nr i{font-style:normal;font-weight:500;font-size:14px;color:var(--soft)}html.tel :is(.hostbox,.uiroot) .stepbtn>.ic{width:22px;height:22px}
+
+/* the list of steps: all of them in sight at once, side by side, on a low screen in three columns. A list that takes no touches itself (only its buttons do) cannot be scrolled on an iPhone: hence pointer-events */
+html.tel :is(.hostbox,.uiroot) :is(.steps,.reps){pointer-events:auto}
+html.tel :is(.hostbox,.uiroot) .steps:not([hidden]){display:block;columns:2;column-gap:8px;width:min(540px,calc(100vw - var(--l) - var(--r)));padding:7px;border-radius:18px}
+html.tel :is(.hostbox,.uiroot) .steps button{display:grid;width:100%;min-height:44px;padding:4px 12px;margin:0;break-inside:avoid;border-radius:12px;line-height:1.15}html.tel :is(.hostbox,.uiroot) .steps small{display:block;font-size:14px;line-height:1.1}html.tel :is(.hostbox,.uiroot) .steps hr{display:none}html.tel :is(.hostbox,.uiroot) .steps hr~button{color:var(--soft)}
+@media (max-height:350px){html.tel :is(.hostbox,.uiroot) .steps:not([hidden]){columns:3;width:min(720px,calc(100vw - var(--l) - var(--r)))}}
+html.tel :is(.hostbox,.uiroot):has(.steps:not([hidden])) :is(.now,.instel,.panel:not(.bowl),.gaan,.tray,.hand,.lab){opacity:0;pointer-events:none}html.tel :is(.hostbox,.uiroot):has(.steps:not([hidden])) :is(.instel,.panel:not(.bowl),.gaan,.tray) *{pointer-events:none}
+
+/* what to do now: one quiet line in the middle; the finger goes through it */
+html.tel :is(.hostbox,.uiroot) .now{left:0;right:0;margin-inline:auto;width:fit-content;max-width:min(calc(var(--fs)*24),calc(100vw - 2*var(--zij)));min-height:0;padding:7px 15px 8px;border-radius:18px;background:var(--glas);display:grid;grid-template-columns:auto;justify-items:center;gap:0;pointer-events:none}
+html.tel .uiroot .now:has(.dial:not([hidden])){grid-template-columns:auto auto;align-items:center;column-gap:9px;padding:3px 15px 3px 5px}html.tel .uiroot .now .dial{grid-row:1/3;margin:0;width:34px;height:34px}
+html.tel :is(.hostbox,.uiroot) .now p{line-height:1.22;text-shadow:0 1px 2px #2a0f18}
+html.tel .stapnaam{display:none;font:500 19px/1.15 var(--title);color:var(--blond);white-space:nowrap}html.tel :is(.hostbox,.uiroot).namen .stapnaam{display:block}
+html.tel :is(.hostbox,.uiroot) .nudge,html.tel .hostbox .chain:not([hidden])~.nudge{left:0;right:0;max-width:min(calc(var(--fs)*24),calc(100vw - 2*var(--zij)));min-height:38px;border-radius:18px;padding:6px 15px 7px}
+/* the small steps of one spot: dots under that line */
+html.tel .hostbox .now .chain{position:static;display:flex;transform:none;margin:5px 0 1px;padding:0;gap:5px;background:none;overflow:visible;pointer-events:none;width:auto}html.tel .hostbox .now .chain[hidden]{display:none}
+html.tel .hostbox .now .chain>*{display:block;flex:none;width:7px;height:7px;min-height:0!important;padding:0;font-size:0!important;border-radius:4px;background:#ffffff59;box-shadow:none;pointer-events:none;transition:width .2s,background .2s}html.tel .hostbox .now .chain>* *{display:none}html.tel .hostbox .now .chain>.was{background:var(--blond)}html.tel .hostbox .now .chain>:is(.is,.roept){width:22px;background:var(--blond)}
+
+/* free play: nothing is asked, so nothing stands there */
+html.tel .uiroot.vrij:not(.namen) .now{opacity:0}
+
+/* undo and pause */
+html.tel :is(.hostbox,.uiroot) .top button,html.tel .uiroot .top button:hover{width:44px;min-height:44px;height:44px;border-radius:50%;background:var(--glas)}html.tel :is(.hostbox,.uiroot) .top .ic{width:21px;height:21px}html.tel :is(.hostbox,.uiroot) .top button:disabled{opacity:.35}
+
+/* the tools: signs only; their names stand beside them for a moment */
+html.tel :is(.hostbox,.uiroot) .tray{width:54px;padding:4px;gap:2px;border-radius:27px;background:var(--glas);transition:width .22s cubic-bezier(.2,.8,.3,1),background .22s,opacity .2s}
+html.tel :is(.hostbox,.uiroot).namen .tray{width:166px;border-radius:24px;background:#2a0f18e0}
+html.tel :is(.hostbox,.uiroot) .tray .tile,html.tel .uiroot .tray .tile.groep{display:grid;grid-template-columns:46px 104px;grid-template-rows:46px;align-items:center;justify-items:center;justify-content:start;gap:0;width:100%;min-height:46px;height:46px;padding:0;border-radius:23px;overflow:hidden;text-align:left;font-size:15px;line-height:1.05}
+html.tel :is(.hostbox,.uiroot) .tray .tile>.ic{width:28px;height:28px;rotate:none;stroke-width:1.9}html.tel .tray .tile>.ic .f{stroke:currentColor;stroke-width:1.9;fill-opacity:.24}html.tel .uiroot .tray .tile:is(.groep,.all)>.ic{width:21px;height:21px}
+html.tel :is(.hostbox,.uiroot) .tray .tile>span:not(.pr){justify-self:start;padding-right:6px;opacity:0;transition:opacity .15s;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal}html.tel :is(.hostbox,.uiroot).namen .tray .tile>span:not(.pr){opacity:1}
+html.tel :is(.hostbox,.uiroot) .tray .tile .pr{left:13px;right:auto;width:20px;bottom:3px;height:3px}
+html.tel .uiroot .tray .groep{position:relative;top:auto;background:none}
+html.tel .uiroot .tabs{background:#2a0f18f2}
+
+/* on to the next: only the arrow, until it is time to go on */
+html.tel :is(.hostbox,.uiroot) .gaan .skip,html.tel .uiroot .gaan .skip:hover{min-width:44px;min-height:44px;height:44px;padding:0 12px;gap:0;border-radius:22px;background:var(--glas)}
+html.tel :is(.hostbox,.uiroot) .gaan .skip span{display:block;max-width:0;overflow:hidden;opacity:0;font-size:15px;transition:max-width .22s,opacity .15s}html.tel :is(.hostbox,.uiroot).namen .gaan .skip span{max-width:130px;opacity:1;padding:0 5px 0 4px}
+html.tel :is(.hostbox,.uiroot) .gaan .go{border-radius:23px}
+
+/* how the tool is set: its value, nothing more; it opens at a tap */
+html.tel :is(.hostbox,.uiroot) .instel{position:absolute;right:var(--r);top:calc(var(--t) + 52px);display:flex;align-items:center;gap:0;min-height:44px;height:44px;max-width:132px;padding:0 15px;border-radius:22px;background:var(--glas);z-index:3}html.tel :is(.hostbox,.uiroot) .instel[hidden]{display:none}
+html.tel :is(.hostbox,.uiroot) .instel :is(small,.ic,.r+.r){display:none}html.tel :is(.hostbox,.uiroot) .instel .r{min-width:0}html.tel :is(.hostbox,.uiroot) .instel b{display:block;font-size:15px}html.tel :is(.hostbox,.uiroot) .instel b:has(>i){display:flex}
+html.tel .hostbox .panel,html.tel .uiroot .panel:not(.bowl){top:calc(var(--t) + 104px);max-height:calc(var(--hoog,100vh) - var(--t) - var(--b) - 104px);background:#2a0f18ee}
+html.tel .uiroot:not(.toon) .panel:not(.bowl){display:none}html.tel .uiroot.toon .gaan{opacity:0;pointer-events:none}html.tel .uiroot.toon .gaan button{pointer-events:none}
+
+/* what she wants: a heart and how many are done */
+html.tel .visitlayer .eiskaart{bottom:calc(var(--b) + 52px);background:none;animation:none}html.tel .visitlayer .eiskaart:is(:not(.dicht),:has(ul)){background:#2a0f18e6;border-radius:18px}
+html.tel .visitlayer .eiskaart.dicht .eiskop{display:flex;justify-content:center;gap:6px;width:auto;margin-left:auto;min-height:44px;height:44px;padding:0 14px;border-radius:22px;background:#2a0f18a6}html.tel .visitlayer .eiskaart.dicht .eiskop span{display:flex;align-items:center;gap:6px;font:600 15px/1 var(--text);color:var(--cream)}html.tel .visitlayer .eiskaart.dicht .eiskop svg{opacity:1;color:var(--blond);width:18px;height:18px}html.tel .visitlayer .eiskaart.dicht:has(ul) .eiskop{background:none}
+html.tel .visitlayer .eiskaart.dicht ul{padding:0 13px 11px;max-width:210px}
+
+/* at work: she has the whole glass. What tells about the work itself stays: ring, label, warning, the hand that shows how */
+html.tel :is(.hostbox,.uiroot) :is(.stepbtn,.top,.now,.gaan,.instel,.panel,.say,.reps){transition:opacity .28s}html.tel .visitlayer .eiskaart{transition:opacity .28s}
+html.tel :is(.hostbox,.uiroot).werkt :is(.stepbtn,.top,.now,.gaan,.instel,.panel,.say,.reps,.tray,.tabs){opacity:0;pointer-events:none;transition:opacity .14s}html.tel :is(.hostbox,.uiroot).werkt :is(.left,.top,.gaan,.instel,.panel,.tray,.tabs) :is(button,input){pointer-events:none}
+html.tel:has(:is(.hostbox,.uiroot).werkt:not([hidden])) .visitlayer .eiskaart{opacity:0;pointer-events:none;transition:opacity .14s}html.tel:has(:is(.hostbox,.uiroot).werkt:not([hidden])) .visitlayer .eiskaart button{pointer-events:none}

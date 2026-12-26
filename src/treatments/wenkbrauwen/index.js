@@ -299,10 +299,10 @@ export default {
         pincet: { name: 'Pincet', icon: '<path d="M16 4c-4 7-5 15-1 24M16 4c4 7 5 15 1 24"/>', model: 'tweezers', radius: 0.0016, pose: slim({ steep: 0.62, front: 0.85, at: () => pincet.tip, away: 0.0015, act: () => (pincet.grip || pincet.held ? 1 : 0) }) },
         schaar: { name: 'Schaartje', icon: '<circle cx="9" cy="25" r="3.5"/><circle cx="23" cy="25" r="3.5"/><path d="M11 22L22 4M21 22L10 4"/>', model: 'brow_scissors', radius: 0.0046, pose: slim({ steep: 0.42, away: 0.0012, act: () => snip }) },
         kwastje: { name: 'Verf', icon: 'kwast', model: 'tint_brush', radius: 0.0036, pose: slim({ steep: 0.5 }), settings: { kleur: { name: 'Kleur', def: suits, options: swatch(DYES) } } },
-        lotion1: { name: 'Lotion 1', icon: 'kwast', model: 'tint_brush', radius: 0.0036, pose: slim({ steep: 0.5 }) },
+        lotion1: { name: 'Lotion 1', icon: 'lotion1', model: 'tint_brush', radius: 0.0036, pose: slim({ steep: 0.5 }) },
         lift: { name: 'Leggen', icon: 'borstel', model: 'brow_spoolie', radius: 0.0062, pose: slim({ steep: 0.3 }), settings: { stand: { name: 'Model', options: [{ id: 'natuurlijk', name: 'Natuurlijk' }, { id: 'omhoog', name: 'Omhoog' }] } } },
-        lotion2: { name: 'Lotion 2', icon: 'kwast', model: 'tint_brush', radius: 0.0036, pose: slim({ steep: 0.5 }) },
-        gel: { name: 'Heldere gel', icon: 'borstel', model: 'brow_gel_wand', radius: 0.0058, pose: slim({ steep: 0.35 }) },
+        lotion2: { name: 'Lotion 2', icon: 'lotion2', model: 'tint_brush', radius: 0.0036, pose: slim({ steep: 0.5 }) },
+        gel: { name: 'Heldere gel', icon: 'mascara', model: 'brow_gel_wand', radius: 0.0058, pose: slim({ steep: 0.35 }) },
         ...blad.tools(slim),
         kant: { name: 'Andere kant', icon: '<path d="M5 12h20l-5-5M27 20H7l5 5"/>' },
         watje: { name: 'Watje', icon: '<circle cx="16" cy="16" r="9"/><path d="M11 14c2-2 4 1 6-1s3 0 4 1M11 19c3-1 4 1 6 0s3-1 4 0"/>', radius: 0.0085 }

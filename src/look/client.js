@@ -117,7 +117,7 @@ export async function loadClient({ renderer, scene, parent, urls, lights, onProg
   const m3 = new THREE.Matrix4();
   const api = {
     object: group, headMatrix, chestMatrix, cape(on) { if (parts.cape) parts.cape.visible = !!on; api.caped = !!on; }, caped: false,
-    lookAt: v => living.lookAt(v), front: on => { living.front = !!on; }, setMood: (n, s = 1) => living.setMood(n, s), react: (n, s = 1, soft = null) => living.react(n, s, soft), wince: (k, side, soft) => living.wince(k, side, soft), talk: s => living.talk(s),
+    lookAt: v => living.lookAt(v), front: on => { living.front = !!on; }, hands: on => living.hold(on), setMood: (n, s = 1) => living.setMood(n, s), react: (n, s = 1, soft = null) => living.react(n, s, soft), wince: (k, side, soft) => living.wince(k, side, soft), talk: s => living.talk(s),
     update(dt) {
       living.update(dt); if (eyes && skinMesh) eyes.updateLids(skinMesh.morphTargetInfluences || []);
       if (skin) { skin.U.uHeadRot.value.setFromMatrix4(m3.extractRotation(headMatrix)); }

@@ -10,6 +10,8 @@ import { GOOD } from '../game/barber.js';
 import { shelf } from './store.js';
 import { t, raw } from './text.js';
 import { over } from './hij.js';
+import { TELEFOON } from '../tel/telefoon.js';
+import { HART } from '../tel/leeg.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }, esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sum = a => { let n = 0; if (a) for (const v of a) n += v; return n; }, one = v => (Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : v), warn = (k, e) => console.warn('[salon] demands', k, e);
@@ -198,7 +200,7 @@ export class Eisen {
     this.card.classList.toggle('weg', !!h?.feel?.active); this.draw(k);
   }
   draw(k) {
-    const l = this.list(k), ok = this.R.ok?.[k] || [], narrow = innerWidth < 1200, shut = this.prefs.wilDicht ?? narrow, fresh = this.new != null && performance.now() - this.newT < 2600 ? this.new : null, key = JSON.stringify([k, ok, shut, fresh]); if (this.shown === key && !this.card.hidden) return; this.shown = key; const n = ok.filter(Boolean).length, c = this.card, b = el('button', 'eiskop', `<b>${esc(t('eisen.kop', { name: this.V.who.name }))}</b><span>${t('eisen.stand', { n, total: l.length })}</span>${icon(shut ? 'plus' : 'minus', 18)}`);
+    const l = this.list(k), ok = this.R.ok?.[k] || [], narrow = innerWidth < 1200, shut = this.prefs.wilDicht ?? narrow, fresh = this.new != null && performance.now() - this.newT < 2600 ? this.new : null, key = JSON.stringify([k, ok, shut, fresh]); if (this.shown === key && !this.card.hidden) return; this.shown = key; const n = ok.filter(Boolean).length, c = this.card, b = el('button', 'eiskop', TELEFOON && shut ? `<span>${HART}${n}/${l.length}</span>` : `<b>${esc(t('eisen.kop', { name: this.V.who.name }))}</b><span>${t('eisen.stand', { n, total: l.length })}</span>${icon(shut ? 'plus' : 'minus', 18)}`); if (TELEFOON && shut) b.setAttribute('aria-label', `${t('eisen.kop', { name: this.V.who.name })}, ${t('eisen.stand', { n, total: l.length })}`);
     b.type = 'button'; b.setAttribute('aria-expanded', !shut); b.onclick = () => { this.prefs.wilDicht = !shut; savePrefs(this.prefs); b.blur(); this.shown = ''; this.draw(k); };
     const rows = l.map(([, s], i) => [s, i]).filter(([, i]) => !shut || i === fresh).map(([s, i]) => `<li class="${ok[i] ? 'ja' : ''}${i === fresh ? ' nieuw' : ''}"><i>${ok[i] ? icon('check', 16) : ''}</i><span>${esc(s)}</span></li>`).join(''); c.replaceChildren(b, ...(rows ? [el('ul', '', rows)] : [])); c.classList.toggle('dicht', shut); c.hidden = false;
   }
