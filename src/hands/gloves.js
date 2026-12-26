@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadHandFile, shapeHand, normalsOf } from './model.js';
+import { AANRAAK } from '../tel/telefoon.js';
 import { HandRig, FILE } from './hand.js';
 import { fieldUniforms, FIELD, VERT, drawMaps } from './bake.js';
 import { HAND_AO, CAPS } from './skin.js';
@@ -182,7 +183,7 @@ function capsules(S, rig) {
 }
 
 // ------------------------------------------------------------------ both hands together
-export async function createGloves({ renderer, scene, parent = scene, map = 2048, colour, onProgress }) {
+export async function createGloves({ renderer, scene, parent = scene, map = AANRAAK ? 1024 : 2048, colour, onProgress }) {
   const shape = await (ready ??= loadShape(v => onProgress?.(v * 0.6)).catch(e => { ready = null; throw e; })); let kit = kits.get(renderer); if (kit) kit.users++; else { const S = { ...shape.S, rest: own(shape.S.rest) }, mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: HEIGHT, uniforms: { ...fieldUniforms(shape.S.info), uAge: { value: new THREE.Vector4() }, uLook2: { value: V() } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false }); kit = { shape: { S, G: own(shape.G), pads: shape.pads }, maps: drawMaps(renderer, S.rest, mat, map, 1), users: 1, free() { if (--this.users > 0) return; kits.delete(renderer); this.maps.dispose(); this.shape.G.dispose(); S.rest.dispose(); } }; kits.set(renderer, kit); kit.ready = kit.maps.bake(v => onProgress?.(0.6 + v * 0.4)); }
   try { await kit.ready; } catch (e) { kit.free(); throw e; }
   const g = new Gloves(parent, kit); if (colour) for (const h of [g.R, g.L]) h.U.uGlove.value.set(colour); return g;

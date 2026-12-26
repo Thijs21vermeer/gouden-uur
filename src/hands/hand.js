@@ -5,6 +5,10 @@ import { HandSkin, CAPS } from './skin.js';
 import { POSES } from './poses.js';
 import { Nail } from './nails.js';
 import { makeDown } from './down.js';
+import { AANRAAK } from '../tel/telefoon.js';
+
+/** The skin of a hand as a picture, and the light in it. A phone shows a hand at most half as big, and has a quarter of the memory. */
+export const HAND = AANRAAK ? { map: 2048, light: 640 } : { map: 4096, light: 1024 };
 
 const R = Math.PI / 180, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), E = new THREE.Euler();
 export const FILE = new URL('../../assets/hands/hand.glb', import.meta.url).href;
@@ -35,7 +39,7 @@ const TONES = { fair: [0.58, 0.365, 0.265] };
  * A hand of the client. settings: { tone: [r, g, b] linear, age 0..1, size 1 = 17 cm, build: { old, man, full, ... }, thin, dry, freckles, red, nail: {...} }.
  * `object` sits at the wrist: +Z to the fingers, +Y the back of the hand.
  */
-export async function createHand({ renderer, scene, parent = scene, side = 'L', settings = {}, map = 4096, light = 1024, onProgress }) {
+export async function createHand({ renderer, scene, parent = scene, side = 'L', settings = {}, map = HAND.map, light = HAND.light, onProgress }) {
   const file = await loadHandFile(FILE, v => onProgress?.(v / 2)), s = { tone: TONES.fair, age: 0.15, size: 1, build: {}, thin: 0.3, dry: 0.2, freckles: 0, red: 1, ...settings }, hand = new Hand({ renderer, scene, parent, side, s, file, map, light }); hand.object.visible = false; await hand.maps.bake?.(v => onProgress?.(0.5 + v / 2)); hand.object.visible = true; return hand;
 }
 export class Hand {

@@ -19,6 +19,8 @@ async function haal(bak, pad, [hash, maat]) {
   } catch (e) { if (keer >= 3 || /andere inhoud/.test(e.message) || e.name === 'QuotaExceededError') throw e; await new Promise(r => setTimeout(r, 1500 * 2 ** keer)); }
 }
 let loopt = null, laatst = 0;
+/** Somebody is playing: then only small things come in, one by one. Fetching, checking and keeping ten megabytes at a time made the picture stutter, and took the room the salon needs. */
+const speelt = () => { const c = document.getElementById('load'); return !!c && (c.hidden || c.classList.contains('out') || c.dataset.page !== 'start'); }, even = ms => new Promise(r => setTimeout(r, ms));
 /** Is there something newer? Then fetch it. Never two at the same time. */
 export function kijk() { if (!WEB || !los()) return Promise.resolve(); return loopt ||= werk().catch(e => { console.warn('[bijwerk]', e.message); meld({ bezig: false, fout: e.name === 'QuotaExceededError' ? 'vol' : navigator.onLine ? 'net' : 'uit' }); }).finally(() => { loopt = null; laatst = performance.now(); }); }
 async function werk() {
@@ -27,7 +29,7 @@ async function werk() {
   const er = new Set((await bak.keys()).map(q => q.url)), alles = Object.entries(V.bestanden), mist = alles.filter(([, b]) => !er.has(bij('_b/' + b[0]))), som = mist.reduce((s, [, b]) => s + b[1], 0); let gedaan = 0; meld({ bezig: true, deel: 0, bytes: som });
   // small things first, then the salon, then the clients: whoever starts to play meanwhile has the most use of that
   mist.sort((a, b) => /clients/.test(a[0]) - /clients/.test(b[0]) || a[1][1] - b[1][1]); const rij = mist[Symbol.iterator](); let stuk = null;
-  await Promise.all(Array.from({ length: TEGELIJK }, async () => { for (const [pad, b] of rij) { if (stuk) return; try { await haal(bak, pad, b); } catch (e) { stuk ||= e; return; } gedaan += b[1]; meld({ deel: som ? gedaan / som : 1 }); } })); if (stuk) throw stuk;
+  await Promise.all(Array.from({ length: TEGELIJK }, async (_, i) => { for (const [pad, b] of rij) { while (!stuk && speelt() && (i > 0 || b[1] > 1.5e6)) await even(1500); if (stuk) return; if (speelt()) await even(400); try { await haal(bak, pad, b); } catch (e) { stuk ||= e; return; } gedaan += b[1]; meld({ deel: som ? gedaan / som : 1 }); } })); if (stuk) throw stuk;
   await zet(bak, '_klaar', V); navigator.storage?.persist?.().catch(() => {}); meld({ bezig: false, deel: 1, compleet: true, nieuw: nu ? V.versie : null });
 }
 

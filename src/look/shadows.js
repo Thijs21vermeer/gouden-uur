@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { AANRAAK } from '../tel/telefoon.js';
 
 let done = false;
+// How often the shadow map is asked, per pixel and per light: to find how far the shadow has travelled, and for its soft edge. On a phone a pixel is so small that half of it cannot be told apart, and it was the dearest thing in the picture.
+export const SEEK = AANRAAK ? 4 : 6, TAPS = AANRAAK ? 9 : 18;
 /**
  * Contact-hardening soft shadows for every built-in material (and any other shader that uses
  * three's shadow chunk). light.shadow.radius carries the size of the light: penumbra width in
@@ -14,7 +17,7 @@ export function patchShadows() {
   const fn = /* glsl */`
 	float lookShadowDepth( sampler2D m, vec2 uv ) { return unpackRGBAToDepth( texture2D( m, uv ) ); }
 	#ifndef LOOK_SHADOW_TAPS
-		#define LOOK_SHADOW_TAPS 18
+		#define LOOK_SHADOW_TAPS ${TAPS}
 	#endif
 	float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		shadowCoord.xyz /= shadowCoord.w;
@@ -27,8 +30,8 @@ export function patchShadows() {
 		vec2 first = vec2( cos( a ), sin( a ) ), w = first; const mat2 turn = mat2( - 0.7373688, 0.6754903, - 0.6754903, - 0.7373688 );   // the golden angle: each tap one turn further, without a sine per tap
 		float search = clamp( shadowRadius * 0.05, texel * 2.0, 0.045 );
 		float sum = 0.0, n = 0.0;
-		for ( int i = 0; i < 6; i ++ ) {
-			float r = sqrt( ( float( i ) + 0.5 ) / 6.0 ) * search;
+		for ( int i = 0; i < ${SEEK}; i ++ ) {
+			float r = sqrt( ( float( i ) + 0.5 ) / ${SEEK}.0 ) * search;
 			float d = lookShadowDepth( shadowMap, shadowCoord.xy + r * w ); w = turn * w;
 			if ( d < shadowCoord.z - r * 0.3 ) { sum += d; n += 1.0; }
 		}

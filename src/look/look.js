@@ -17,6 +17,8 @@ import { hairShape } from './shoulder.js';
 import { Aside } from './aside.js';
 import { lightRadius } from './shadows.js';
 import { wake, sleep, sleeps, seenIn, texturesOf, ahead, ready } from './pictures.js';
+import { AANRAAK } from '../tel/telefoon.js';
+import { Weg } from './weg.js';
 
 const LEVELS = {
   low: { shadow: 1024, rim: true, uv: 640, samples: 4, mirror: 0.8, dof: false, bloom: true, max: 1.25 },
@@ -36,7 +38,8 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;                        // the tone curve sits in the last pass
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
   // shadow casters are looked up through the camera's layers; the texture-space camera has none of them on
-  { const sm = renderer.shadowMap, draw = sm.render.bind(sm); sm.render = (l, s, c) => { const m = c.layers.mask; c.layers.mask = 1; draw(l, s, c); c.layers.mask = m; }; }
+  let weg = null;   // phone: what is not in the picture (weg.js); its shadow may be
+  { const sm = renderer.shadowMap, draw = sm.render.bind(sm); sm.render = (l, s, c) => { const m = c.layers.mask; c.layers.mask = 1; if (weg && sm.needsUpdate) weg.whole(() => draw(l, s, c)); else draw(l, s, c); c.layers.mask = m; }; }
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1.6, 0.03, 20); scene.name = 'salon_scene';
   const timer = new GpuTimer(renderer.getContext()), step = (a, b) => p => onProgress(a + (b - a) * clamp(p));
   onProgress(0.02); ready(renderer);
@@ -51,7 +54,7 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
   onProgress(0.5);
 
   // ---- client
-  const C = await loadClient({ renderer, scene, parent: turntable, urls: clientUrls || [assets + 'client.glb'], lights, onProgress: step(0.5, 0.85), uvSize: skinMap || q.uv, later: under }); const client = C.api;
+  const C = await loadClient({ renderer, scene, parent: turntable, urls: clientUrls || [assets + 'client.glb'], lights, onProgress: step(0.5, 0.85), uvSize: skinMap || (AANRAAK ? 608 : q.uv),   /* the light in her skin is spread over more than half a millimetre anyway */ later: under }); const client = C.api;
   const mirror = room.mirror ? new Mirror(renderer, scene, room.mirror, { samples: q.samples, scale: q.mirror }) : null;
   const tools = new Tools(scene), hairTools = (await tools.load(assets + 'tools.glb', step(0.85, 0.97))) || [];
   // toolsLater: the pictures of the hair tools (185 MB on the card) wait until somebody wakes them
@@ -85,6 +88,7 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
     if (stale) { stale = false; resize(); }
   }
 
+  if (AANRAAK) weg = new Weg({ scene, client, room: room.group, head: HEAD });
   lights.key.shadow.autoUpdate = lights.rim.shadow.autoUpdate = false;
   const sunPatch = sunOnWall(room, lights.rim), anchor = room.group.getObjectByName('anchor_water'), effects = new Effects(scene, tools, { head: HEAD, basin: anchor ? anchor.getWorldPosition(new THREE.Vector3()) : null });
   /**
@@ -106,13 +110,13 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
     // inside the skin and the window's shadow take turns. The first view that needs a shadow map draws it.
     // every place in the room was worked out just before this; without this three does it again for each of the four or five pictures
     scene.matrixWorldAutoUpdate = false;
-    const every = Math.max(gov.now.lightEvery, motion.calm && !all ? 4 : 0), turn = frame % (every * 2), even = turn % every === 0, skinTurn = turn === every >> 1, odd = turn === every + (every >> 1); if (all || frame < 4) lights.key.shadow.needsUpdate = lights.rim.shadow.needsUpdate = true; else if (even) lights.key.shadow.needsUpdate = true; else if (odd) lights.rim.shadow.needsUpdate = true;
+    const every = Math.max(gov.now.lightEvery, (AANRAAK || motion.calm) && !all ? 4 : 0), turn = frame % (every * 2), even = turn % every === 0, skinTurn = turn === every >> 1, odd = turn === every + (every >> 1); if (all || frame < 4) lights.key.shadow.needsUpdate = lights.rim.shadow.needsUpdate = true; else if (even) lights.key.shadow.needsUpdate = true; else if (odd) lights.rim.shadow.needsUpdate = true;
     timer.begin('shadows+skin'); renderer.shadowMap.needsUpdate = all || frame < 4 || even || odd;
-    if (C.skin) { // after a jump of the camera at once, otherwise it would see skin that was skipped so far
+    if (C.skin && !(weg && cam === camera && !all && weg.see(cam))) { // after a jump of the camera at once, otherwise it would see skin that was skipped so far
       const eye = seen.eye ??= new THREE.Vector3(), was = seen.was ??= new THREE.Vector3(0, -9, 0); eye.setFromMatrixPosition(cam.matrixWorld).sub(HEAD); const held = tools.holder.visible && /mirror/i.test(tools.name || ''), jump = eye.angleTo(was) > 0.14 || held !== seen.held; seen.held = held;   // a mirror in the hand shows her from yet another side
       // a blink, an opening mouth or a turning chair cannot wait for its turn
       const inf = C.skinMesh.morphTargetInfluences, lid = inf?.[seen.lid ??= C.skinMesh.morphTargetDictionary?.eyeBlinkLeft] || 0, jaw = inf?.[seen.jaw ??= C.skinMesh.morphTargetDictionary?.jawOpen] || 0, quick = !!chair || Math.abs(lid - (seen.lidAt || 0)) > 0.3 || Math.abs(jaw - (seen.jawAt || 0)) > 0.12;
-      if (all || skinTurn || quick || jump || frame < 4) { seen.lidAt = lid; seen.jawAt = jaw; was.copy(eye); C.skin.update(cam, mirror?.visible || jump ? mirror?.reflectPoint(eye.add(HEAD)) : null, held); }
+      if (C.skin.due && !all && !jump) C.skin.finish(); else if (all || skinTurn || quick || jump || frame < 4) { seen.lidAt = lid; seen.jawAt = jaw; was.copy(eye); C.skin.update(cam, mirror?.visible || jump ? mirror?.reflectPoint(eye.add(HEAD)) : null, held, AANRAAK && !all && !jump && frame >= 4); }
     } timer.end('shadows+skin');
     if (mirror) {
       // when the machine is short of time, a still camera gets a new mirror picture every other frame
@@ -120,7 +124,7 @@ export async function createLook({ canvas, quality = 'high', onProgress = () => 
       const half = !all && mirror.visible && ((still && gov.now.mirrorEvery > 1) || motion.still);                 // the odd frames: the even ones have the shadows
       if (!half || frame % 2) { timer.begin('mirror'); mirror.render(cam, w, h, mirrorScale ?? Math.min(mirror.scale * gov.now.mirrorScale, 1.1)); timer.end('mirror'); }
     }
-    timer.begin('scene'); renderer.setRenderTarget(pipeline.main); renderer.setClearColor(0x1a1512, 1); renderer.autoClear = true; const draw = () => renderer.render(scene, cam); if (cam === camera) aside.around(draw); else aside.photo(cam.position, draw); discard(renderer, pipeline.main); timer.end('scene'); scene.matrixWorldAutoUpdate = true;
+    timer.begin('scene'); renderer.setRenderTarget(pipeline.main); renderer.setClearColor(0x1a1512, 1); renderer.autoClear = true; const draw = weg && cam === camera ? () => weg.without(() => renderer.render(scene, cam)) : () => renderer.render(scene, cam); if (cam === camera) aside.around(draw); else aside.photo(cam.position, draw); discard(renderer, pipeline.main); timer.end('scene'); scene.matrixWorldAutoUpdate = true;
   }
 
   // The chair turns at the start of the client's step, so that her head, the hair that follows it and the chair are in the

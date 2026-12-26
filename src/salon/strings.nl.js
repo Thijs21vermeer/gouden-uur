@@ -26,7 +26,7 @@ export default {
   // what was done, when the treatment does not say it itself
   did: { huid: 'Deze keer overgeslagen', wenkbrauwen: 'Deze keer overgeslagen', wimpers: 'Deze keer overgeslagen', nagels: 'Deze keer overgeslagen', haar: 'Deze keer overgeslagen', proef: 'De proef is gedaan' },
   // the graphics card took the picture away
-  lost: { on: 'Het beeld viel even weg. We gaan verder waar je was.', back: 'Het beeld viel even weg. Kies {name} om verder te gaan waar je was.', stop: 'Het beeld valt steeds weg. {name} blijft voor je klaarzitten. Sluit een paar andere programma\'s en kies {name} dan opnieuw.' },
+  lost: { on: 'Het beeld viel even weg. We gaan verder waar je was.', back: 'Het beeld viel even weg. Kies {name} om verder te gaan waar je was.', krap: 'Je telefoon heeft te weinig geheugen vrij. Sluit een paar andere apps en probeer het nog eens. Alles is bewaard.', stop: 'Het beeld valt steeds weg. {name} blijft voor je klaarzitten. Sluit een paar andere programma\'s en kies {name} dan opnieuw.' },
   come: { with: '{kind} bij {name}', ready: 'Alles staat klaar', for: '{kind} klaarzetten', in: '{name} komt binnen', on: '{name} zit nog klaar', again: ['Ik ben er nog. Zullen we verdergaan?', 'Fijn, daar ben je weer!'], away: '{name} kan vandaag niet komen. Kies iemand anders.', failed: 'De salon kon niet open. Laad de pagina opnieuw, of probeer een andere browser.' },
   // what she says at the start: hello, then the wish of the first treatment, then the rest in one line
   hello: ['Hoi! Ik ben {name}.', 'Goedemiddag, ik ben {name}.', 'Hé, fijn dat ik terecht kon. Ik ben {name}.'], helloAgain: ['Hoi, daar ben ik weer!', 'Ik ben terug! De vorige keer was zo fijn.'],

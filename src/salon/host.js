@@ -195,9 +195,9 @@ export class Host {
   }
   /** What the finger hides, beside the finger: only while it does fine work. It comes up out of the finger and goes aside where there is no room above. */
   loep(dt) {
-    const L = this.L ||= { k: 0, kant: -1, wacht: 0, x: 0, y: 0, r: 0, sx: 0, sy: 0, zoom: 1.6 }, d = this.def, on = this.ptr.mode === 'work' && vinger.soort === 'een' && !!d && d.loep !== false && (d.loep || (!GROF.has(this.tool) && !!LOEP[this.mod?.id]?.(this))); L.wacht = on ? L.wacht + dt : 0;
-    const goal = on && L.wacht > 0.07 ? 1 : 0; L.k = goal > L.k ? Math.min(1, L.k + dt / 0.16) : Math.max(0, L.k - dt / 0.12); const P = this.look._?.pipe; if (!P) return; if (!L.k) { P.loupe = null; return; }
-    if (on) { L.sx = this.ptr.x; L.sy = this.ptr.y; } const R = Math.min(64, innerHeight * 0.155), away = R + 54, top = R + 58, up = Math.min(away, Math.max(-R * 0.4, L.sy - top)), aside = Math.sqrt(Math.max(0, away * away - up * up)), room = L.sx < innerWidth * 0.36 ? 1 : L.sx > innerWidth * 0.42 ? -1 : Math.sign(L.kant) || -1; L.kant += clamp(room - L.kant, -dt * 9, dt * 9); const k = L.k * (2 - L.k);
+    const L = this.L ||= { k: 0, kant: -1, wacht: 0, x: 0, y: 0, r: 0, sx: 0, sy: 0, zoom: 1.6 }, d = this.def, on = this.ptr.mode === 'work' && vinger.soort === 'een' && !!d && d.loep !== false && (d.loep || (!GROF.has(this.tool) && !!LOEP[this.mod?.id]?.(this))); L.wacht = on ? L.wacht + dt : 0; L.na = on ? 0.9 : vinger.soort === 'twee' || this.paused || !d || L.tool !== this.tool ? 0 : Math.max(0, (L.na || 0) - dt); L.tool = this.tool;
+    const goal = (on && L.wacht > 0.11) || (L.k > 0.5 && L.na > 0) ? 1 : 0; L.k = goal >= L.k && goal ? Math.min(1, L.k + dt / 0.16) : Math.max(0, L.k - dt / 0.12); const P = this.look._?.pipe; if (!P) return; if (!L.k) { P.loupe = null; return; }
+    if (on) { const s = L.k > 0.2 && Math.hypot(L.sx - this.ptr.x, L.sy - this.ptr.y) > 40 ? 0.35 : 1; L.sx += (this.ptr.x - L.sx) * s; L.sy += (this.ptr.y - L.sy) * s; } const R = Math.min(64, innerHeight * 0.155), away = R + 54, top = R + 58, up = Math.min(away, Math.max(-R * 0.4, L.sy - top)), aside = Math.sqrt(Math.max(0, away * away - up * up)), room = L.sx < innerWidth * 0.36 ? 1 : L.sx > innerWidth * 0.42 ? -1 : Math.sign(L.kant) || -1; L.kant += clamp(room - L.kant, -dt * 9, dt * 9); const k = L.k * (2 - L.k);
     L.r = R * k; L.x = L.sx + L.kant * aside * k; L.y = L.sy - up * k; P.loupe = L;
   }
   key(e) {

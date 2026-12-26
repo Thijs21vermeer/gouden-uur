@@ -12,7 +12,7 @@ import { realTools } from './gereedschap.js';
 
 /* The hand of the client on the cushion of the nail table, the gloves of the player, the lamps, and where the pointer is on a nail. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, CP = CloseCam.prototype;
-export async function layTable(ctx, { map = 4096, light = 1024 } = {}) {
+export async function layTable(ctx, { map, light } = {}) {
   const { look } = ctx, { scene, renderer, camera } = look, s = handOf(ctx.who.id), T = { ctx, camera, table: 0.745 }; const tools = T.tools = await realTools(scene); if (ctx.signal.aborted) return null;
   // the real cushion takes the place of the plain one
   const plain = scene.getObjectByName('hand_cushion'), soft = tools.cushion, back0 = () => { if (!soft) return; soft.removeFromParent(); if (!plain) return; plain.name = 'hand_cushion'; const show = () => { if (plain.name === 'hand_cushion') plain.visible = true; }, P = ctx.look.pictures; if (P?.wake) P.wake([plain]).then(show, show); else show(); }   /* its pictures were put to sleep while it was out of sight */; if (soft) { if (plain) { plain.visible = false; plain.name = 'hand_cushion_plain'; } soft.position.set(1.55, T.table + 0.0005, -0.13); ctx.stage.add(soft); soft.updateMatrixWorld(true); }

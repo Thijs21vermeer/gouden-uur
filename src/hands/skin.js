@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Pass, makeRT } from '../look/util.js';
+import { AANRAAK } from '../tel/telefoon.js';
 
 /*
  * Skin of the hands. The same idea as src/look/skin.js: light is drawn into the hand's own texture space once per picture and
@@ -155,7 +156,7 @@ export class HandSkin {
       uTone: { value: new THREE.Color(0.55, 0.34, 0.24) }, uMix: { value: new THREE.Vector4(1, 0.5, 0.6, 0) }, uRelief: { value: new THREE.Vector4(1, 0.55, wide / 0.0085, 0) }, uSpec: { value: 1.05 }, uLobe: { value: 0.30 }, uWet: { value: 0 }, uDebug: { value: 0 },
       uCapA: { value: pad(THREE.Vector4) }, uCapB: { value: pad(THREE.Vector3) }, uCaps: { value: 0 }, uFloor: { value: new THREE.Vector4(0, 1, 0, 9) }, uFloorCol: { value: new THREE.Color(0.25, 0.22, 0.2) }
     };
-    const make = uvPass => { const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.50, metalness: 0, ior: 1.42, side: uvPass ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.FrontSide }); m.defines.USE_UV = ''; if (!uvPass) m.defines.HAND_AO_TEX = 1; if (uvPass) { m.defines.HAND_UVPASS = 1; m.defines.LOOK_SHADOW_TAPS = 12; m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; } m.onBeforeCompile = s => patch(s, this.U, uvPass); m.customProgramCacheKey = () => 'hand-skin' + uvPass; return m; };
+    const make = uvPass => { const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.50, metalness: 0, ior: 1.42, side: uvPass ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.FrontSide }); m.defines.USE_UV = ''; if (!uvPass) m.defines.HAND_AO_TEX = 1; if (uvPass) { m.defines.HAND_UVPASS = 1; m.defines.LOOK_SHADOW_TAPS = AANRAAK ? 6 : 12; m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; } m.onBeforeCompile = s => patch(s, this.U, uvPass); m.customProgramCacheKey = () => 'hand-skin' + uvPass; return m; };
     this.material = make(false); this.uvMaterial = make(true); mesh.material = this.material; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     const twin = this.twin = new THREE.SkinnedMesh(mesh.geometry, this.uvMaterial); twin.bind(mesh.skeleton, mesh.bindMatrix); twin.frustumCulled = false; twin.receiveShadow = true; twin.layers.set(SKIN_LAYER); twin.name = mesh.name + '_texture_space'; mesh.parent.add(twin);
     this.cam = new THREE.PerspectiveCamera(40, 1, 0.05, 20); this.cam.layers.set(SKIN_LAYER);
@@ -176,13 +177,22 @@ export class HandSkin {
    * goes round in three pictures: one half of the texture, the other half, the blurs. Another camera (a photo), the first picture and a long pause get all of it at once.
    */
   update(camera) {
-    const now = performance.now(), whole = !this.split || camera !== this._cam || now - (this._at ?? -1e9) > 250, k = whole ? -1 : (this._k = ((this._k ?? 2) + 1) % 3); this._cam = camera; this._at = now; if (whole) this._k = 2;
+    const now = performance.now(), whole = !this.split || camera !== this._cam || now - (this._at ?? -1e9) > 250; if (!whole && AANRAAK && this.rests()) { this._at = now; return; }
+    const k = whole ? -1 : (this._k = ((this._k ?? 2) + 1) % 3); this._cam = camera; this._at = now; if (whole) this._k = 2;
     const r = this.renderer, auto = r.autoClear, old = r.getRenderTarget(), sm = r.shadowMap.needsUpdate; this.cam.position.setFromMatrixPosition(camera.matrixWorld); this.cam.quaternion.setFromRotationMatrix(camera.matrixWorld); this.cam.updateMatrixWorld();
     const c = r.getClearColor(this._c ??= new THREE.Color()), a = r.getClearAlpha(), bg = this.scene.background; r.setClearColor(0, 0); r.autoClear = true; this.scene.background = null; if (k !== 2) { const h = this.size >> 1; this.E.scissorTest = !whole; this.E.scissor.set(k === 1 ? h : 0, 0, whole ? this.size : h, this.size); r.setRenderTarget(this.E); r.render(this.scene, this.cam); } this.scene.background = bg; r.autoClear = false; r.setClearColor(c, a);
     if (whole || k === 2) { const M = this.M.texture, s = m => m / this.wide, st = (x, y) => (this._s ??= new THREE.Vector2()).set(x, y);
     this.blur.render(r, this.T, { tE: this.E.texture, tM: M, uStep: st(s(0.00062), 0), uFill: 0 }); this.blur.render(r, this.N, { tE: this.T.texture, uStep: st(0, s(0.00062)), uFill: 1 });
     this.blur.render(r, this.W0, { tE: this.N.texture, uStep: st(s(0.0019), 0), uFill: 0 }); this.blur.render(r, this.W, { tE: this.W0.texture, uStep: st(0, s(0.0019)), uFill: 1 }); }
     r.setRenderTarget(old); r.autoClear = auto;
+  }
+  /**
+   * On a phone the light in a hand that lies still is left alone: this was half of all the work, and nobody can see it. While she moves the round takes six pictures instead of three;
+   * at rest it goes round once more, for the shadow of what has just come to rest, and after that now and then.
+   */
+  rests() {
+    let s = 0; const B = this.mesh.skeleton.bones, S = this._r ??= { last: 0, n: 0, odd: 0 }; for (let i = 0; i < B.length; i++) { const e = B[i].matrixWorld.elements; s += (e[0] + e[5] * 1.7 + e[10] * 2.3 + (e[12] + e[13] * 1.3 + e[14] * 1.9) * 40) * (i + 1); }
+    const moved = Math.abs(s - S.last) > 0.004 * B.length; S.last = s; S.n = moved ? 0 : S.n + 1; S.odd ^= 1; if (this._k !== 2) return !!S.odd; return S.n > 9 ? S.n % 45 !== 0 : !!S.odd;   // never stop halfway a round
   }
   dispose() { if (this.gone) return; this.gone = true; freeRelief(this.renderer); this.U.tWork.value?.isDataTexture && this.U.tWork.value.dispose(); for (const t of [this.E, this.T, this.N, this.W0, this.W, this.M, this.I]) t.dispose(); this.material.dispose(); this.uvMaterial.dispose(); this.blur.dispose(); this.twin.removeFromParent(); }
 }

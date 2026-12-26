@@ -12,7 +12,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = new THREE.Ve
 // just beside the hair still counts. A wide tool reaches further, mostly upwards: the last centimetres of loose tips on her cape are too thin to point at
 const RUIM = AANRAAK ? 22 : 14, CLOSE = [[RUIM, 0], [-RUIM, 0], [0, -RUIM], [0, RUIM]], WIDE = [...CLOSE, [0, -30], [24, -20], [-24, -20], [0, -46]];
 const HOLD = AANRAAK ? 46 : 32;   // pixels round a golden line that belong to it
-const OVER = new Set(['vingers', 'kam', 'borstel', 'grovekam', 'puntkam', 'rondeborstel']);   // tools that may go back over her crown
+const OVER = new Set(['vingers', 'kam', 'borstel', 'grovekam', 'puntkam', 'rondeborstel']);   // tools that go on over her crown, see crown()
 // Fingers. What a small tool does would be hidden under the finger, so its working point runs this many pixels above it, with a mark (ui.mik). Everything with a wide ring works right where it is touched.
 const BOVEN = 44, FIJN = new Set(['puntkam', 'schaar', 'punten', 'effileer', 'tondeuse', 'krultang', 'stijltang']);
 // two fingers, and one finger beside her: a picture this small needs a little more turn per pixel than a desk does
@@ -71,7 +71,7 @@ export class Input {
     if (area === 'neck') { const n = g.headC.clone().add(new THREE.Vector3(0, -.14, -.02)), s = this.toScreen(n); let far = Math.hypot(s.x - x, s.y - y); const lim = this.px(.085, n); if (far > lim && far < this.px(.3, n)) { x = s.x + (x - s.x) * lim / far; y = s.y + (y - s.y) * lim / far; this.ray(x, y); }   // anywhere round her neck will do: the brush stays on it
       const w = this.onPlane(n.clone().addScaledVector(fwd, -.085), fwd), R = this.px(.1, n), h = g.hair.pick(this.rc); return { on: Math.hypot(s.x - x, s.y - y) < R, world: h?.point.clone() || w || n, hit: null }; }
     let h = g.hair.pick(this.rc, d?.skin); if (!h && slack) for (const [a, b] of d && radiusOf(d, g.s.set[g.tool]) >= .045 ? WIDE : CLOSE) { this.ray(x + a, y + b); h = g.hair.pick(this.rc); if (h) { h.near = true; break; } }
-    if (h) return { on: true, world: h.point.clone(), hit: h }; this.ray(x, y); if (g.tool === 'schaar' && this.mode !== 'stroke' && (h = g.cutting.barHit(this.rc, g.cam, this.onDrawn(x, y, g.cutting.drawn), HOLD))) return { on: true, world: h.point.clone(), hit: h }; return { on: false, world: this.onPlane(this.anchor || g.headC, fwd) || g.headC.clone(), hit: null };
+    if (h) { if (this.mode === 'stroke') this.rand = h.point.y > g.headC.y + .06 ? { x, y, p: h.point.clone() } : null; return { on: true, world: h.point.clone(), hit: h }; } if (this.mode === 'stroke' && (h = this.crown(x, y))) return h; this.ray(x, y); if (g.tool === 'schaar' && this.mode !== 'stroke' && (h = g.cutting.barHit(this.rc, g.cam, this.onDrawn(x, y, g.cutting.drawn), HOLD))) return { on: true, world: h.point.clone(), hit: h }; return { on: false, world: this.onPlane(this.anchor || g.headC, fwd) || g.headC.clone(), hit: null };
   }
   px(m, p) { const c = this.g.camera, d = Math.max(.1, p.distanceTo(c.position)); return m / (d * Math.tan(c.fov * Math.PI / 360)) * this.canvas.clientHeight / 2; }
   ctx(pr, dt) { const c = this.g.cam; return { ...pr, sx: this.p.x, sy: this.p.y, dx: this.p.x - this.last.x, dy: this.p.y - this.last.y, dt, right: c.right.clone().setY(0).normalize(), fwd: c.flat.clone(), view: c.fwd, moved: this.moved || 0, speed: this.speed || 0 }; }
@@ -90,7 +90,7 @@ export class Input {
     // just missed the hair with a tool in hand: the hair was meant, not the view
     if (!pr.on && (this.tool().area || 'hair') === 'hair') { const mid = this.toScreen(g.headC), q = this.probe(e.clientX + Math.sign(mid.x - e.clientX) * 30, Y, true); if (q.on) { pr = q; if (q.hit && !q.hit.bar) q.hit.near = true; } }
     // Close to her hair, for example on the cape just below the tips: the tool comes along and starts working as soon as it touches her hair. The view stays where it is.
-    if (!pr.on) { this.mode = (this.tool().area || 'hair') === 'hair' && (this.nearHair(e.clientX, Y) || (this.tool().skin && this.onNeck(e.clientX, Y))) ? 'carry' : 'orbit'; return; } this.anchor = pr.world.clone(); this.lastWorld = pr.world.clone(); this.mode = g.startStroke(this.ctx(pr, 0)) ? 'stroke' : 'idle';
+    if (!pr.on) { this.mode = (this.tool().area || 'hair') === 'hair' && (this.nearHair(e.clientX, Y) || (this.tool().skin && this.onNeck(e.clientX, Y))) ? 'carry' : 'orbit'; return; } this.rand = null; this.anchor = pr.world.clone(); this.lastWorld = pr.world.clone(); this.mode = g.startStroke(this.ctx(pr, 0)) ? 'stroke' : 'idle';
   }
   // Dragged straight from the tray: the tool is picked up on the way and starts working as soon as it is where it belongs.
   carry(e, id) {
@@ -105,7 +105,7 @@ export class Input {
   // may the carried tool start here?
   land(pr, let_go) {
     const g = this.g, d = this.tool(); if (!d || !pr.on) return false; if (d.area === 'any' && !let_go) { const c = this.toScreen(g.headC.clone().setY(g.headC.y - .08)); if (Math.hypot(c.x - this.p.x, c.y - this.p.y) > this.px(.3, g.headC)) return false; }
-    this.anchor = pr.world.clone(); this.lastWorld = pr.world.clone(); this.mode = g.startStroke(this.ctx(pr, 0)) ? 'stroke' : 'idle'; if (this.mode === 'stroke' && d.once) { g.endStroke(false, this.ctx(pr, 0)); this.mode = 'idle'; } return true;
+    this.rand = null; this.anchor = pr.world.clone(); this.lastWorld = pr.world.clone(); this.mode = g.startStroke(this.ctx(pr, 0)) ? 'stroke' : 'idle'; if (this.mode === 'stroke' && d.once) { g.endStroke(false, this.ctx(pr, 0)); this.mode = 'idle'; } return true;
   }
   // the clip under the pointer; when the clips have to come out, the nearest one counts
   clipSeen(c) { const g = this.g, p = g.clipPos(c); return p.clone().sub(g.headC).setY(0).dot(g.camera.position.clone().sub(p)) >= -.02; }
@@ -135,15 +135,18 @@ export class Input {
     const d = this.tool(); if (!d || (this.mode !== 'stroke' && d.gesture === 'none')) { this.ui.cursor(null, g.tool === 'kom' && this.inBowl(this.p.x, this.p.y) ? 'grab' : 'auto'); this.placeTool(null, dt); return; }   // a tool may be laid down in the middle of a drag (cape, camera)
     if (this.mode === 'carry') { const pr = this.probe(this.p.x, this.p.y, false); if ((AANRAAK && !this.rustig(dt)) || !this.land(this.bij(pr))) { this.ui.cursor(AANRAAK ? { x: this.p.x, y: this.p.y, mik: this.wijk > 12 } : null, 'none'); this.placeTool(pr, dt); return; } }
     let pr = this.mode === 'stroke' ? this.advance(this.last.x, this.last.y, this.p.x, this.p.y, dt, d.skin ? 14 : 4) : this.probe(this.p.x, this.p.y, false);
-    if (this.mode === 'stroke' && OVER.has(g.tool)) this.overCrown(pr, dx, dy, dt);
     if (g.tool === 'krul') g.curls.hover(this.ctx(pr, dt)); if (g.shape.holds) g.shape.hover(this.ctx(pr, dt)); if (g.tool === 'schaar' && !g.stroke) g.cutting.hover(this.ctx(pr, dt)); if (g.tool === 'schaar' && g.stroke) g.cutting.drawGuide(this.ctx(pr, dt));
     const hot = pr.on || this.mode === 'stroke', rad = radiusOf(d, g.s.set[g.tool]), R = rad ? this.px(rad, pr.world) : 0; this.ui.cursor(hot ? { x: this.p.x, y: this.p.y, r: R, down: this.mode === 'stroke', k: this.mode === 'stroke' && !g.caught ? g.stroke?.ring : null, mik: Math.abs(this.wijk) > 12 && !(this.mode === 'stroke' && g.tool === 'schaar' && g.cutting.st.soort !== 'recht') } : null, hot ? (R || d.model ? 'none' : 'pointer') : 'grab'); if (d.area === 'any' && !d.model) this.ui.cursor(null, d.stroke === 'chair' ? 'ew-resize' : 'pointer');
     this.placeTool(pr, dt);
   }
-  // Combing back over the top of her head: the outline is in the way when you stand in front of her, so the view rises while the hand goes on.
-  overCrown(pr, dx, dy, dt) {
-    const g = this.g, rig = g.L._?.rig, l = Math.hypot(dx, dy); if (!rig?.goal || rig.move || rig.stop === 'mirror') return; const h = g.headC, high = Math.max(0, Math.min(1, (pr.world.y - h.y - .065) / .035)), down = l > .3 && dy > Math.abs(dx) * .6;
-    this.riseV = (this.riseV || 0) + ((l > .3 && !down && rig.goal.el < .92 ? high : 0) - (this.riseV || 0)) * (1 - Math.exp(-dt * 5)); if (this.riseV > .02) g.orbit(0, this.riseV * .95 * Math.min(dt, .05));
+  /**
+   * Combing back over the top of her head. Whoever stands in front of her sees nothing of it behind the outline, but the hand simply goes on, and the picture stays exactly where it is: past the outline
+   * a stroke follows the round of her head, away from the player, as far as the finger goes on. Coming back it goes the same way.
+   */
+  crown(x, y) {
+    const g = this.g, E = this.rand; if (!E || !OVER.has(g.tool)) return null; const c = g.headC, k = 1 / Math.max(1, this.px(1, E.p)), up = (E.y - y) * k, side = (x - E.x) * k; if (up < .002 || Math.abs(side) > up * 1.6) return null;
+    const u = E.p.clone().sub(c), R = u.length(), F = g.cam.flat, d = V().copy(g.cam.right).setY(0).normalize().multiplyScalar(side).addScaledVector(F, up), l = d.length(); u.applyAxisAngle(UP.clone().cross(d).normalize(), Math.min(1.75, l * 1.35 / R)).normalize();
+    this.rc.ray.origin.copy(c).addScaledVector(u, .45); this.rc.ray.direction.copy(u).negate(); const h = g.hair.pick(this.rc); if (!h || h.point.distanceTo(c) < .05) return null; h.over = true; return { on: true, world: h.point.clone(), hit: h };
   }
   // long jumps are cut in pieces so that no hair is skipped
   advance(X, Y, x1, y1, dt, max) {

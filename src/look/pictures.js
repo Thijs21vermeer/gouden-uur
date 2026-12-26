@@ -27,6 +27,8 @@ export function ahead(...urls) { for (const u of urls) if (u) { const url = new 
 export function forget() { early.clear(); }
 
 /** Call this right after making the renderer. */
+// The shapes of her face (every smile, every blink) lie on the card as tables of 32-bit numbers. Movements of a few millimetres need no more than 16, which is half the room and half the reading for every corner of her.
+if (AANRAAK) { const P = WebGL2RenderingContext.prototype, put = P.texStorage3D; P.texStorage3D = function (t, n, f, ...m) { return put.call(this, t, n, t === this.TEXTURE_2D_ARRAY && f === this.RGBA32F ? this.RGBA16F : f, ...m); }; }
 export const ready = renderer => { if (SMALL) try { first(renderer); } catch { /* made on first use */ } };
 
 /** A glb with its pictures still packed. */
@@ -46,7 +48,13 @@ export function texturesOf(root, only) {
   const M = new Map(), see = (t, k) => { if (!t?.isTexture || !book.has(t.source)) return; if (/normal|bump/i.test(k)) book.get(t.source).ways = true; (M.get(t.source) || M.set(t.source, new Set()).get(t.source)).add(t); };
   root?.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) if (!only || only.includes(k)) see(m[k], k); if (!only) for (const k in m.uniforms || {}) see(m.uniforms[k]?.value, k); } }); return M;
 }
-const unpack = B => createImageBitmap(B.blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const plainly = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, unpack = B => createImageBitmap(B.blob, plainly);
+/**
+ * On a phone the picture is six inches wide: a chair, a curtain or a towel of 2048 dots is shown with 300 of them. So what is that big comes to the card half as big, and takes a quarter of the memory; that is what
+ * an iPhone was short of (it then closes the page and the player is back at the start). Not what is looked at through the loupe: the skin and the eyes of the client, see `keepFine`.
+ */
+async function smaller(B) { const b = await unpack(B); if (!AANRAAK || B.fine || Math.max(b.width, b.height) < 2048 || Math.min(b.width, b.height) < 1024 || b.width % 8 || b.height % 8) return b; try { const s = await createImageBitmap(b, { ...plainly, resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'high' }); if (s.width !== b.width / 2) { s.close?.(); return b; } b.close?.(); return s; } catch { return b; } }
+export function keepFine(M) { for (const s of M.keys()) book.get(s).fine = true; }
 const like = t => [t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.colorSpace, t.flipY, t.generateMipmaps, t.internalFormat, t.format, t.type].join();   // three.js brings a picture over once for each of these
 /** It is on the card: the unpacked copy goes. The size stays, three.js asks for that. */
 function shut(source) { const B = book.get(source), i = source.data; if (B.state !== 'open') return; B.state = 'card'; source.data = { width: i.width, height: i.height }; i.close?.(); if (!B.keep) B.blob = null; }
@@ -64,7 +72,7 @@ const waking = new WeakMap(); let way = 0;
 export async function wake(renderer, M) {
   const gl = renderer.getContext(); waking.set(renderer, (waking.get(renderer) || 0) + 1); const arrive = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let n = 0; f && n < 400; n++) { const r = gl.clientWaitSync(f, 0, 0); if (r !== gl.TIMEOUT_EXPIRED) break; await new Promise(ok => setTimeout(ok, 4)); } gl.deleteSync(f); };
   await each(M, async (source, set) => {
-    const B = book.get(source); if (B.state === 'card') return; if (B.state === 'packed') { const bmp = await unpack(B); if (B.state !== 'packed' || gl.isContextLost()) return bmp.close?.(); fill(source, set, bmp); }
+    const B = book.get(source); if (B.state === 'card') return; if (B.state === 'packed') { const bmp = await smaller(B); if (B.state !== 'packed' || gl.isContextLost()) return bmp.close?.(); fill(source, set, bmp); }
     for (const t of set) { t.onUpdate = null; renderer.initTexture(t); } const { width, height } = source.data; shut(source); if (SMALL && !B.ways) try { squeeze(renderer, set); } catch (e) { console.warn('look: a picture stays big', e); } way += width * height * 4; if (way > ROOM) { way = 0; await arrive(); }
   }).finally(() => { const n = waking.get(renderer) - 1; waking.set(renderer, n); if (!n) rest(renderer); }); await arrive();
 }

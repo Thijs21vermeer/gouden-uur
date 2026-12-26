@@ -2,6 +2,7 @@ import { veil, SHADED } from './veil.js';
 import * as THREE from 'three';
 import { Pass, makeRT } from './util.js';
 import { lidShader } from './eyes.js';
+import { AANRAAK } from '../tel/telefoon.js';
 import { Relief, RELIEF_HEAD, RELIEF_NORMAL } from './relief.js';
 
 /*
@@ -240,7 +241,7 @@ export class SkinSystem {
       });
       if (src.normalScale) m.normalScale.copy(src.normalScale);
       if (!m.map) { m.map = white; m.color.setRGB(0.62, 0.40, 0.29); }
-      if (uvPass) { m.defines = { ...m.defines, LOOK_UVPASS: 1, LOOK_SHADOW_TAPS: 16 }; m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; }
+      if (uvPass) { m.defines = { ...m.defines, LOOK_UVPASS: 1, LOOK_SHADOW_TAPS: AANRAAK ? 8 : 16 }; m.depthTest = m.depthWrite = false; m.blending = THREE.NoBlending; }
       m.onBeforeCompile = s => patchSkin(s, this.U, uvPass, this.deform, this.layers, fine); m.customProgramCacheKey = () => 'look-skin' + uvPass + fine + !!this.layers;
       if (fine) this.dress(m, uvPass); return m;
     }; this.make = make;
@@ -367,11 +368,14 @@ export class SkinSystem {
 
   /** Light on the skin in texture space, then diffusion. Call once per frame, after the shadow map is up to date. */
   /** `second`: eye of the mirrored camera when the mirror is in sight. Skin that neither of them can see is skipped, unless `all`. */
-  update(viewCamera, second = null, all = false) {
+  update(viewCamera, second = null, all = false, apart = false) {
     const r = this.renderer, auto = r.autoClear; this.U.uSkip.value = all ? -2 : -0.3; if (second) this.U.uSeeB.value.copy(second).applyMatrix4(viewCamera.matrixWorldInverse); else this.U.uSeeB.value.set(0, 0, 0);
     this.uvCam.position.setFromMatrixPosition(viewCamera.matrixWorld); this.uvCam.quaternion.copy(viewCamera.quaternion); this.uvCam.updateMatrixWorld();
-    r.autoClear = false; r.setRenderTarget(this.rtE); r.render(this.scene, this.uvCam);
-    const X = this._x ??= new THREE.Vector2(1, 0), Y = this._y ??= new THREE.Vector2(0, 1), I = this.rtInfo.texture;
+    r.autoClear = false; r.setRenderTarget(this.rtE); r.render(this.scene, this.uvCam); r.autoClear = auto; this.due = apart; if (!apart) this.finish();
+  }
+  /** The spreading of that light. On a phone in the next picture, so that no single picture takes longer than the others: that is what the eye sees as a stutter. */
+  finish() {
+    const r = this.renderer, auto = r.autoClear; r.autoClear = false; this.due = false; const X = this._x ??= new THREE.Vector2(1, 0), Y = this._y ??= new THREE.Vector2(0, 1), I = this.rtInfo.texture;
     this.blur.render(r, this.rtTmp, { tE: this.rtE.texture, tInfo: I, uSigma: 0.00065, uDir: X, uFilled: 0, uPix: this.pix });
     this.blur.render(r, this.rtN, { tE: this.rtTmp.texture, uDir: Y, uFilled: 1 });
     this.blur.render(r, this.rtW0, { tE: this.rtN.texture, uSigma: 0.0021, uDir: X, uPix: this.pix2 });

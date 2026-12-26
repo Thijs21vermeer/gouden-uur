@@ -12,6 +12,7 @@ import { t } from './text.js';
 import { EigenZaak } from './eigenzaak.js';
 import { AANRAAK } from '../tel/telefoon.js';
 import { ahead, forget } from '../look/pictures.js';
+import { draad } from './draad.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), prefs = loadPrefs(), layer = document.createElement('div'); let list = [], kinds = [], visits = {}, shots = {}, seen = {}, looks = [], visit = null, audio = null, canvas = $('scene'); const root = $('ui'), hairRoot = document.createElement('div'); root.after(hairRoot, layer); let sound = null;
 /** While the player is still reading `shall we begin?` her files come in. On a phone only hers: the salon itself is a lot to keep for somebody who may say no. */
@@ -23,19 +24,26 @@ async function boot() {
   pages.coming(t('start.sub'), 0.02); sound = q.has('stil') ? null : import('../audio/audio.js').then(m => { audio = m.createAudio(); }).catch(e => console.warn('[salon] no sound', e)); [list, kinds] = await Promise.all([clients(), openKinds()]); if (!list.length || !kinds.length) return pages.coming(t('start.none'));
   const kept = await shelf.visits(list.map(c => c.id)); visits = kept.visits; for (const c of list) { const b = kept.book[c.id]; if (b) { seen[c.id] = b.photo ? b.seen || 0 : 0; if (b.photo) shots[c.id] = b.photo; } } looks = await shelf.looks(); window.__salon = { get visit() { return visit; }, pages, shelf, prefs, get audio() { return audio; }, list, kinds, KINDS, start, sit };
   // the sound may only begin at a touch; the first one on this page is always one of the doors
-  const wake = () => { if (!audio) return; try { audio.start?.(); volume(); } catch (e) { console.warn('[salon] sound', e); } removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); start();
+  const wake = () => { if (!audio) return; try { audio.start?.(); volume(); } catch (e) { console.warn('[salon] sound', e); } removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); if (draad.gevallen && (await verder(draad.gevallen))) return; start();
   let id = null; try { id = sessionStorage.getItem(BACK); sessionStorage.removeItem(BACK); } catch { /* no storage */ } const c = id && visits[id] && list.find(c => c.id === id); if (c) { day(); pages.notice(t('lost.back', { name: c.name })); }
+}
+/** The phone closed the page in the middle of something: on with that. Falls it at the same thing again and again, then not to that thing any more. */
+async function verder(f) {
+  const c = list.find(c => c.id === f.id); if (f.keer > 3) { start(); pages.notice(t('lost.krap')); return true; }
+  if (f.eigen && ZAAK) { await zaak(c && f.keer < 3 ? { who: c, kind: f.kind } : null); if (f.keer > 2) pages.notice(t('lost.krap')); return true; }
+  if (c && (f.loose || visits[c.id])) { sit(c, { loose: visits[c.id] ? null : f.loose }); return true; } return false;
 }
 const volume = () => { for (const g of ['tools', 'client', 'room', 'ui']) audio?.setVolume?.(g, prefs.sound); audio?.setVolume?.('music', prefs.music); audio?.music?.(prefs.music > 0); };
 const comes = c => (visits[c.id]?.wants || comesFor(c, kinds)).filter(k => kinds.includes(k));
 
-function start() { pages.start({ looks: looks.length, day, one, book: () => pages.looks({ list: looks, back: start }), zaak: ZAAK ? zaak : null }); }
+function start() { draad.los(); pages.start({ looks: looks.length, day, one, book: () => pages.looks({ list: looks, back: start }), zaak: ZAAK ? zaak : null }); }
 /** Your own salon: walking and the career. While it is open every visit comes back to it. */
 const ZAAK = !q.has('zonderzaak'); let eigen = null, opening = false; 
 async function refresh() { visits = {}; shots = {}; seen = {}; const kept = await shelf.visits(list.map(c => c.id)); visits = kept.visits; for (const c of list) { const b = kept.book[c.id]; if (b) { seen[c.id] = b.photo ? b.seen || 0 : 0; if (b.photo) shots[c.id] = b.photo; } } looks = await shelf.looks(); }
-async function zaak() {
-  if (opening || eigen) return; opening = true; await sound; const E = eigen = new EigenZaak({ list, kinds, prefs, audio, pages, layer, door: { canvas: c => (c ? (canvas = c) : canvas), get shots() { return shots; }, get visits() { return visits; }, sit, refresh, volume, home: () => { eigen = null; start(); } } }); window.__salon.eigen = E; let ok = false;
-  try { ok = await E.open(); } catch (e) { console.error(e); } opening = false; if (!ok) { eigen = null; await keep.room(''); await refresh(); start(); pages.notice(t('come.failed')); }
+/** naar: { who, kind } straight to that treatment, without walking through the salon first. */
+async function zaak(naar) {
+  if (opening || eigen) return; opening = true; naar = naar?.who ? naar : null; draad.zet({ eigen: true, id: naar?.who.id, kind: naar?.kind, fase: 'laden' }); await sound; const E = eigen = new EigenZaak({ list, kinds, prefs, audio, pages, layer, door: { canvas: c => (c ? (canvas = c) : canvas), get shots() { return shots; }, get visits() { return visits; }, sit, refresh, volume, home: () => { eigen = null; start(); } } }); window.__salon.eigen = E; let ok = false;
+  try { ok = await E.open(naar); } catch (e) { console.error(e); } opening = false; if (!ok) { eigen = null; await keep.room(''); await refresh(); start(); pages.notice(t('come.failed')); }
 }
 function day() { pages.day({ ...week(list, { seen, visits }), visits, shots, comes, calm: prefs.calm, back: start, pick: (c, fresh) => sit(c, { fresh }) }); }
 let last = null;   // with whom the player worked last
@@ -45,6 +53,7 @@ const oneOf = v => (Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] :
 let coming = false, next = null;
 async function sit(who, { loose = null, fresh = false, fell = false, zaak: job = null } = {}) {
   if (coming) { if (visit?.cancelled) { next = [who, { loose, fresh }]; pages.coming(t('come.in', { name: who.name }), 0.01); } return; } coming = true; if (visit) { canvas = visit.close(); visit = null; } /* never two in the chair: they would paint on each other's skin */ const rec = fresh ? null : visits[who.id]; let text = fell ? t('lost.on') : t(rec ? 'come.on' : 'come.in', { name: who.name }), part = 0; pages.coming(text, 0.01); try { audio?.play?.('door_bell', { intensity: 0.5 }); } catch { /* without a bell */ }
+  draad.zet({ eigen: !!eigen, id: who.id, kind: job?.first || loose || rec?.now || null, loose, fase: 'laden' });
   if (rec) { rec.wants = rec.wants.filter(k => kinds.includes(k)); if (!kinds.includes(rec.now)) rec.now = null; }
   if (eigen && !job) job = { kinds: comesFor(who, kinds), first: null }; visit = new Visit({ who, prefs, audio, hairRoot, pages, kinds, comes: job?.kinds || comesFor(who, kinds), canvas, root, rec, loose, seen: seen[who.id] || 0, onProgress: v => { if (v !== part) V.moved = performance.now(); part = v; if (visit === V && !V.cancelled && !V.lost && !V.seen) pages.coming(text, v); }, end: leave }); const V = visit; try { new Eisen(V, { pages, prefs }); } catch (e) { console.warn('[salon] no demands', e); } V.onBye = () => pages.coming(t('start.sub'), 1); V.onLost = () => { if (!coming) again(V, loose); }; if (fell) guard(V);
   // she is on the page at once, and the talk can begin while the salon is made ready behind it
@@ -55,7 +64,7 @@ async function sit(who, { loose = null, fresh = false, fell = false, zaak: job =
   visits[who.id] = V.rec; last = who;
   // chosen already while we were loading: then she lies ready when the page opens. Hair begins with a question, so there she sits.
   const k = V.begun; if (k && k !== 'haar') { V.host.quick = true; try { await Promise.race([V.enter(k).then(() => V.look.settled()), V.gone]); } finally { V.host.quick = false; } if (V.lost) return again(V, k); }
-  V.seen = true; pages.uncover(); coming = false; if (V.now) return; const go = V.first || V.begun; if (go) V.go(go); else if (V.rec.met) V.choose(); else V.meet();
+  V.seen = true; pages.uncover(); coming = false; draad.zet({ eigen: !!eigen, id: who.id, kind: V.now || job?.first || loose || null, loose, fase: 'bezig' }); if (V.now) return; const go = V.first || V.begun; if (go) V.go(go); else if (V.rec.met) V.choose(); else V.meet();
 }
 /**
  * The picture fell away. She is taken up again from the last save, in the same visit and at the same step, the way every visit is opened. When that falls away as well, twice, this page may be in the way

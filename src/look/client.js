@@ -1,7 +1,8 @@
 import { veil, FADED } from './veil.js';
 import * as THREE from 'three';
 import { tryGLB, HEAD, KEY_BOX } from './room.js';
-import { open, wake, texturesOf } from './pictures.js';
+import { open, wake, texturesOf, keepFine } from './pictures.js';
+import { AANRAAK } from '../tel/telefoon.js';
 import { SkinSystem } from './skin.js';
 import { EyeSystem, lidShader } from './eyes.js';
 import { Living, EYES } from './living.js';
@@ -31,7 +32,7 @@ function standInClient() {
 }
 
 export async function loadClient({ renderer, scene, parent, urls, lights, onProgress, uvSize, later }) {
-  let glb = null; for (const u of urls) { glb = await tryGLB(u, onProgress, { packed: true }); if (glb) break; } const pictures = glb && texturesOf(glb.scene); if (glb) await open(texturesOf(glb.scene, ['map']));   // taken before her materials are replaced; the skin asks how big its colour picture is
+  let glb = null; for (const u of urls) { glb = await tryGLB(u, onProgress, { packed: true }); if (glb) break; } const pictures = glb && texturesOf(glb.scene); if (glb && AANRAAK) { const own = new Map(pictures); glb.scene.traverse(o => { if (/^(clothing|cape)/i.test(o.name)) for (const s of texturesOf(o).keys()) own.delete(s); }); keepFine(own); const maps = texturesOf(glb.scene, ['map']); for (const s of maps.keys()) if (!own.has(s)) maps.delete(s); await open(maps); } else if (glb) await open(texturesOf(glb.scene, ['map']));   // taken before her materials are replaced; the skin asks how big its colour picture is
   const root = glb ? glb.scene : standInClient(); const group = new THREE.Group(); group.name = 'client'; group.add(root); parent.add(group); group.updateMatrixWorld(true);
   const get = n => { let f = null; root.traverse(o => { if (!f && o.name.toLowerCase() === n.toLowerCase()) f = o; }); if (!f) root.traverse(o => { if (!f && o.name.toLowerCase().replace(/[^a-z]/g, '').startsWith(n.toLowerCase().replace(/[^a-z]/g, ''))) f = o; }); return f; };
   const bones = { chest: get('chest'), neck: get('neck'), head: get('head') }; if (bones.head && !bones.head.isBone) { root.traverse(o => { if (o.isBone && o.name.toLowerCase() === 'head') bones.head = o; }); }
