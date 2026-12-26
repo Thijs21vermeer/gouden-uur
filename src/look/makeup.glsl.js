@@ -28,7 +28,7 @@ uniform vec3 uHoleAt, uHoleX, uHoleY; uniform float uHole;
 ${NOISE}
 float run( float c, float u ) { float w = u * u; return u * ( c * c - w * ( 0.6666667 * c - 0.2 * w ) ); }
 // pigments mix as pigments do: half as light, half as filters behind each other (blue and yellow go green, not grey)
-vec3 pigment( vec3 a, vec3 b, float t ) { vec3 q = exp( mix( log( max( a, 0.05 ) ), log( max( b, 0.05 ) ), t ) ); return mix( mix( a, b, t ), q, 0.45 ); }
+vec3 pigment( vec3 a, vec3 b, float t ) { vec3 q = exp( mix( log( max( a, 0.05 ) ), log( max( b, 0.05 ) ), t ) ); vec3 m = mix( mix( a, b, t ), q, 0.45 ); float l = dot( m, vec3( 0.3, 0.59, 0.11 ) ), ca = max( a.r, max( a.g, a.b ) ) - min( a.r, min( a.g, a.b ) ), cb = max( b.r, max( b.g, b.b ) ) - min( b.r, min( b.g, b.b ) ), cm = max( m.r, max( m.g, m.b ) ) - min( m.r, min( m.g, m.b ) ); return max( l + ( m - l ) * clamp( 0.7 * mix( ca, cb, t ) / max( cm, 0.02 ), 1.0, 2.4 ), 0.0 ); }   // two bright colours stay bright: blue over yellow turns green, not grey
 void main() {
 	float D = 0.0, best = 1e9, x = 0.0, y = 0.0, press = 1.0; vec3 mv = vec3( 0.0 ), nn = uM[ 0 ];
 	for ( int i = 0; i <= ${SEG}; i ++ ) {
